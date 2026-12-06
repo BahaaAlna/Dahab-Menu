@@ -50,6 +50,11 @@ function normalize(data) {
 
 /* ---------- آخر قيم معروفة ---------- */
 
+export function readCachedFeatures() {
+  if (IS_LOCAL) return ALL_ON;
+  return readCache();
+}
+
 function readCache() {
   try {
     const raw = localStorage.getItem(CACHE_KEY);

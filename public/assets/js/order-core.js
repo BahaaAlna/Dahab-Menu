@@ -19,13 +19,12 @@
    و doneDialog. وما عدا ذلك فللصفحة.
    ============================================================ */
 
-import { db, collection, addDoc, serverTimestamp } from "./firebase.js";
 import { CURRENCY, PUSH } from "./config.js";
 import { subscribeMenu } from "./menu-data.js";
 import { loadCart, saveCart } from "./cart-store.js";
 import { byOrder, groupBySection, escapeHtml } from "./utils.js";
-import { readFeatures } from "./features.js";
-import { readHours, subscribeHours, getClosedState } from "./hours.js";
+import { readFeatures, readCachedFeatures } from "./features.js";
+import { readHours, readCachedHours, subscribeHours, getClosedState } from "./hours.js";
 import { LINK_SUFFIX } from "./dev-mode.js";
 import {
   subscribeAutoOffers, subscribePublicCoupons, lookupCoupon, validateCoupon, computePricing,
@@ -73,20 +72,34 @@ function pingPush(id) {
 export async function mountOrderPage({
   feature, buildOrder, onOpenCheckout, onSubmitted, onHoursChange, getOrderType,
 }) {
-  /* ---------- بوابة الميزة + أوقات العمل ----------
-     إخفاء الخيار من صفحة الترحيب لا يكفي، لأن الرابط المباشر
-     يبقى مفتوحاً. نتحقّق بالتوازي من تفعيل الميزة ومن أن المطعم
-     مفتوح حالياً قبل رسم أي شيء. */
-  const [flags, hours] = await Promise.all([readFeatures(), readHours()]);
-  if (!flags[feature]) {
+  /* ---------- بوابة الميزة + أوقات العمل (غير حاجبة للرسم) ----------
+     نفحص الكاش فوراً: إن علمنا مسبقاً أن الميزة مطفأة أو المطعم مغلق
+     نحوّل مباشرة. وإلا نرسم القائمة فوراً من الكاش/REST بينما نتحقّق
+     من الخادم بالتوازي، ونحوّل فوراً إن عاد الخادم بالإغلاق أو الإيقاف. */
+  const cachedFlags = readCachedFeatures();
+  const cachedHours = readCachedHours();
+  if (cachedFlags && !cachedFlags[feature]) {
     location.replace("./" + LINK_SUFFIX);
     return false;
   }
-  if (getClosedState(hours).closed) {
+  if (cachedHours && getClosedState(cachedHours).closed) {
     location.replace("closed" + LINK_SUFFIX);
     return false;
   }
-  if (onHoursChange) onHoursChange(hours);
+  if (cachedHours && onHoursChange) onHoursChange(cachedHours);
+
+  // تحقق حيّ بالتوازي مع رسم القائمة دون تأخير ظهور الأصناف
+  Promise.all([readFeatures(), readHours()]).then(([flags, hours]) => {
+    if (!flags[feature]) {
+      location.replace("./" + LINK_SUFFIX);
+      return;
+    }
+    if (getClosedState(hours).closed) {
+      location.replace("closed" + LINK_SUFFIX);
+      return;
+    }
+    if (onHoursChange) onHoursChange(hours);
+  }).catch(() => {});
 
   // إن أُغلق المطعم أثناء تصفّح الزبون للصفحة، ينتقل مباشرة إلى صفحة الإغلاق
   subscribeHours(({ closed, hours: nextHours }) => {
@@ -854,7 +867,6 @@ export async function mountOrderPage({
       ...built.order,
       total: pricing.finalTotal,
       status: "new",
-      createdAt: serverTimestamp(),
     };
     if (pricing.totalDiscount > 0 || pricing.freeDelivery || pricing.coupon || pricing.auto.applied.length) {
       order.subtotal = pricing.subtotal;
@@ -880,6 +892,8 @@ export async function mountOrderPage({
     setBusy(btn, true);
 
     try {
+      const { db, collection, addDoc, serverTimestamp } = await import("./firebase.js");
+      order.createdAt = serverTimestamp();
       const ref = await addDoc(collection(db, "orders"), order);
       if (pricing.coupon) recordCouponUse(pricing.coupon.code);
       pingPush(ref.id);

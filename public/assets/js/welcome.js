@@ -13,6 +13,7 @@
 
 import { subscribeFeatures } from "./features.js";
 import { subscribeHours } from "./hours.js";
+import { prefetchMenu } from "./menu-data.js";
 import { LINK_SUFFIX } from "./dev-mode.js";
 
 const root = document.documentElement;
@@ -81,3 +82,7 @@ subscribeHours(({ closed }) => {
     if (dialog.open) dialog.close();
   }
 });
+
+/* تهيئة قائمة الطعام بالخلفية أثناء وجود الزبون على صفحة الترحيب
+   كي تفتح صفحة القائمة أو الطلب فوراً بلا أي شاشة انتظار */
+prefetchMenu();

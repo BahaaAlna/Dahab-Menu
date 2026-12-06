@@ -18,10 +18,10 @@
      • (للتلقائي): title
    ============================================================ */
 
-import {
-  db, collection, doc, getDoc, updateDoc, onSnapshot, query, where, increment,
-} from "./firebase.js";
 import { PROMOS, CURRENCY } from "./config.js";
+
+let fbPromise = null;
+const loadFb = () => (fbPromise ||= import("./firebase.js"));
 
 export const ORDER_TYPES = ["delivery", "pickup", "table"];
 
@@ -135,6 +135,7 @@ export async function lookupCoupon(rawCode) {
   const code = normalizeCode(rawCode);
   if (!code || code.length < 2 || code.length > 32) return null;
 
+  const { db, doc, getDoc } = await loadFb();
   const snap = await getDoc(doc(db, PROMOS.coupons, code));
   if (!snap.exists()) return null;
   return { id: snap.id, code: snap.id, ...snap.data() };
@@ -143,51 +144,87 @@ export async function lookupCoupon(rawCode) {
 /** زيادة عدّاد استخدام الكوبون بمقدار 1 بعد نجاح إرسال الطلب */
 export function recordCouponUse(code) {
   if (!code) return;
-  updateDoc(doc(db, PROMOS.coupons, code), { usedCount: increment(1) }).catch((err) => {
-    console.error("coupon increment error:", err);
-  });
+  loadFb()
+    .then(({ db, doc, updateDoc, increment }) =>
+      updateDoc(doc(db, PROMOS.coupons, code), { usedCount: increment(1) })
+    )
+    .catch((err) => {
+      console.error("coupon increment error:", err);
+    });
 }
 
 /** الاستماع للكوبونات الظاهرة للزبائن (showPublic == true) */
 export function subscribePublicCoupons(cb) {
-  return onSnapshot(
-    query(
-      collection(db, PROMOS.coupons),
-      where("showPublic", "==", true)
-    ),
-    (snap) => {
-      const list = snap.docs
-        .map((d) => ({ id: d.id, code: d.id, ...d.data() }))
-        .filter((c) => {
-          if (c.active !== true || isExpired(c)) return false;
-          const max = Number(c.maxUses) || 0;
-          const used = Number(c.usedCount) || 0;
-          return !(max > 0 && used >= max);
-        });
-      cb(list);
-    },
-    (err) => {
-      console.error("public coupons error:", err);
+  let stopped = false;
+  let unsub = () => {};
+
+  loadFb()
+    .then(({ db, collection, onSnapshot, query, where }) => {
+      if (stopped) return;
+      unsub = onSnapshot(
+        query(
+          collection(db, PROMOS.coupons),
+          where("showPublic", "==", true)
+        ),
+        (snap) => {
+          const list = snap.docs
+            .map((d) => ({ id: d.id, code: d.id, ...d.data() }))
+            .filter((c) => {
+              if (c.active !== true || isExpired(c)) return false;
+              const max = Number(c.maxUses) || 0;
+              const used = Number(c.usedCount) || 0;
+              return !(max > 0 && used >= max);
+            });
+          cb(list);
+        },
+        (err) => {
+          console.error("public coupons error:", err);
+          cb([]);
+        }
+      );
+    })
+    .catch((err) => {
+      console.error("public coupons sdk error:", err);
       cb([]);
-    }
-  );
+    });
+
+  return () => {
+    stopped = true;
+    unsub();
+  };
 }
 
 /** الاستماع للعروض التلقائية الفعّالة */
 export function subscribeAutoOffers(cb) {
-  return onSnapshot(
-    collection(db, PROMOS.autoOffers),
-    (snap) => {
-      const list = snap.docs
-        .map((d) => ({ id: d.id, ...d.data() }))
-        .filter((o) => o.active === true && !isExpired(o));
-      cb(list);
-    },
-    (err) => {
-      console.error("auto_offers error:", err);
+  let stopped = false;
+  let unsub = () => {};
+
+  loadFb()
+    .then(({ db, collection, onSnapshot }) => {
+      if (stopped) return;
+      unsub = onSnapshot(
+        collection(db, PROMOS.autoOffers),
+        (snap) => {
+          const list = snap.docs
+            .map((d) => ({ id: d.id, ...d.data() }))
+            .filter((o) => o.active === true && !isExpired(o));
+          cb(list);
+        },
+        (err) => {
+          console.error("auto_offers error:", err);
+          cb([]);
+        }
+      );
+    })
+    .catch((err) => {
+      console.error("auto_offers sdk error:", err);
       cb([]);
-    }
-  );
+    });
+
+  return () => {
+    stopped = true;
+    unsub();
+  };
 }
 
 /**

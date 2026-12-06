@@ -6,6 +6,7 @@
   <meta name="theme-color" content="#0f0f0f">
   <title>دهب | طلب من الطاولة</title>
 
+  <link rel="preconnect" href="https://firestore.googleapis.com" crossorigin>
   <link rel="icon" href="assets/img/logo.png">
   <!-- أهم ملف خط: عربي 400 — يُنزَّل مع أول طلب بدل انتظار الـ CSS -->
   <link rel="preload" href="assets/fonts/ibm-plex-sans-arabic-arabic-400.woff2"
@@ -14,6 +15,14 @@
   <link rel="stylesheet" href="assets/css/base.css">
   <link rel="stylesheet" href="assets/css/menu.css">
   <link rel="stylesheet" href="assets/css/order.css">
+
+  <!-- بدء جلب القائمة عبر REST فوراً بالتوازي مع الأنماط والخطوط دون انتظار مكتبة Firebase -->
+  <script>
+    window.__dahabMenu = fetch(
+      "https://firestore.googleapis.com/v1/projects/dahab-menu/databases/(default)/documents/menu_public/current?key=AIzaSyDsgzz_a8THcX8vhcmMcYhuSd-gjbU19jA",
+      { cache: "no-store", priority: "high" }
+    ).then(function (r) { return r.ok ? r.json() : null; }).catch(function () { return null; });
+  </script>
 
   <!-- شريط العنوان بلا ‎.html‎ — الخادم يقدّم الصفحة على الحالتين، وهذا تجميل للعنوان وحده -->
   <script>
