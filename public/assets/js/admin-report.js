@@ -20,7 +20,7 @@
 
 import { db, collection, query, where, orderBy, limit, getDocs } from "./firebase.js";
 import { CURRENCY } from "./config.js";
-import { escapeHtml, formatPhone } from "./utils.js";
+import { escapeHtml, formatPhone, formatPickupTime } from "./utils.js";
 
 const $ = (id) => document.getElementById(id);
 
@@ -71,6 +71,7 @@ function summarize(orders, days) {
 
   const byType = {
     delivery: live.filter((o) => o.type === "delivery"),
+    pickup: live.filter((o) => o.type === "pickup"),
     table: live.filter((o) => o.type === "table"),
   };
 
@@ -109,6 +110,7 @@ function summarize(orders, days) {
     cancelledSales: sum(cancelled),
     byType: {
       delivery: { count: byType.delivery.length, sales: sum(byType.delivery) },
+      pickup: { count: byType.pickup.length, sales: sum(byType.pickup) },
       table: { count: byType.table.length, sales: sum(byType.table) },
     },
     items,
@@ -164,6 +166,7 @@ function reportHtml(s, days) {
     '<h3 class="rep-h">حسب النوع</h3>' +
     rowsHtml(["النوع", "الطلبات", "المبيعات"], [
       type("توصيل", s.byType.delivery),
+      type("استلام من المطعم", s.byType.pickup),
       type("طاولات", s.byType.table),
     ]) +
 
@@ -183,7 +186,7 @@ function csvCell(v) {
 }
 
 function toCsv(orders) {
-  const head = ["التاريخ", "الوقت", "النوع", "الطاولة", "الاسم", "الهاتف", "العنوان", "الأصناف", "المجموع", "الحالة"];
+  const head = ["التاريخ", "الوقت", "النوع", "الطاولة / موعد الاستلام", "الاسم", "الهاتف", "العنوان", "الأصناف", "الكوبون / العرض", "الخصم", "المجموع", "الحالة"];
   const lines = [head.map(csvCell).join(",")];
 
   for (const o of orders) {
@@ -191,16 +194,23 @@ function toCsv(orders) {
     const d = ms ? new Date(ms) : null;
     const items = (Array.isArray(o.items) ? o.items : [])
       .map((l) => (l?.name ?? "") + " ×" + (Number(l?.qty) || 0)).join(" ؛ ");
+    const promoText = [
+      o.coupon?.code ? "كوبون " + o.coupon.code : "",
+      o.autoOffer?.title ? o.autoOffer.title : "",
+      o.freeDelivery ? "توصيل مجاني" : "",
+    ].filter(Boolean).join(" + ");
 
     lines.push([
       d ? ymd(d) : "",
       d ? d.toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" }) : "",
-      o.type === "table" ? "طاولة" : "توصيل",
-      o.table ?? "",
+      o.type === "table" ? "طاولة" : o.type === "pickup" ? "استلام" : "توصيل",
+      o.type === "pickup" ? formatPickupTime(o.pickupTime) : (o.table ?? ""),
       o.customer?.name ?? "",
       o.customer?.phone ? formatPhone(o.customer.phone) : "",
       o.customer?.address ?? "",
       items,
+      promoText,
+      Number(o.discount) || 0,
       Number(o.total) || 0,
       o.status ?? "",
     ].map(csvCell).join(","));

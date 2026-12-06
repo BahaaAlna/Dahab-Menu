@@ -25,6 +25,12 @@ import { subscribeMenu } from "./menu-data.js";
 import { loadCart, saveCart } from "./cart-store.js";
 import { byOrder, groupBySection, escapeHtml } from "./utils.js";
 import { readFeatures } from "./features.js";
+import { readHours, subscribeHours, getClosedState } from "./hours.js";
+import { LINK_SUFFIX } from "./dev-mode.js";
+import {
+  subscribeAutoOffers, lookupCoupon, validateCoupon, computePricing,
+  rewardLabel, recordCouponUse, normalizeCode,
+} from "./promos.js";
 
 const $ = (id) => document.getElementById(id);
 
@@ -64,15 +70,32 @@ function pingPush(id) {
  *        أو ‎{ order }‎ فيُرسَل بعد أن تُضاف إليه الحالة والوقت.
  * @returns {Promise<boolean>} false إن كانت الميزة موقوفة
  */
-export async function mountOrderPage({ feature, buildOrder }) {
-  /* ---------- بوابة الميزة ----------
+export async function mountOrderPage({
+  feature, buildOrder, onOpenCheckout, onSubmitted, onHoursChange, getOrderType,
+}) {
+  /* ---------- بوابة الميزة + أوقات العمل ----------
      إخفاء الخيار من صفحة الترحيب لا يكفي، لأن الرابط المباشر
-     يبقى مفتوحاً. لذلك يُتحقَّق هنا أيضاً قبل رسم أي شيء، ويُعاد
-     الزائر إلى صفحة الترحيب إن كانت الميزة موقوفة. */
-  if (!(await readFeatures())[feature]) {
-    location.replace("./");
+     يبقى مفتوحاً. نتحقّق بالتوازي من تفعيل الميزة ومن أن المطعم
+     مفتوح حالياً قبل رسم أي شيء. */
+  const [flags, hours] = await Promise.all([readFeatures(), readHours()]);
+  if (!flags[feature]) {
+    location.replace("./" + LINK_SUFFIX);
     return false;
   }
+  if (getClosedState(hours).closed) {
+    location.replace("closed" + LINK_SUFFIX);
+    return false;
+  }
+  if (onHoursChange) onHoursChange(hours);
+
+  // إن أُغلق المطعم أثناء تصفّح الزبون للصفحة، ينتقل مباشرة إلى صفحة الإغلاق
+  subscribeHours(({ closed, hours: nextHours }) => {
+    if (closed) {
+      location.replace("closed" + LINK_SUFFIX);
+      return;
+    }
+    if (onHoursChange) onHoursChange(nextHours);
+  });
 
   const orderMenu = $("orderMenu");
   const coErr = $("coErr");
@@ -86,6 +109,305 @@ export async function mountOrderPage({ feature, buildOrder }) {
   const cart = loadCart(feature);
   /** كل الأصناف المعروضة: معرّف → بيانات الصنف */
   const itemsById = new Map();
+
+  /** العروض التلقائية والكوبون المطبَّق حالياً */
+  let autoOffers = [];
+  let appliedCoupon = null;
+
+  const currentType = () => (getOrderType ? getOrderType() : feature);
+
+  function currentPricing() {
+    return computePricing({
+      subtotal: cartTotal(),
+      orderType: currentType(),
+      autoOffers,
+      coupon: appliedCoupon,
+    });
+  }
+
+  function offerIconId(offer) {
+    return offer?.rewardType === "free_delivery" ? "scooter" : "tag";
+  }
+
+  function offerHeadline(offer) {
+    if (!offer) return "";
+    if (offer.rewardType === "free_delivery") return "توصيل مجاني!";
+    return rewardLabel(offer) + " تلقائياً!";
+  }
+
+  function offerSubHtml(offer) {
+    if (!offer) return "";
+    const rw = escapeHtml(rewardLabel(offer));
+    const min = Number(offer.minOrder) || 0;
+    if (min > 0) {
+      return rw + " للطلبات فوق <b>" + min + " " + CURRENCY + "</b> — يُطبَّق تلقائياً عند التأكيد.";
+    }
+    return rw + " على طلبك — يُطبَّق تلقائياً عند التأكيد.";
+  }
+
+  /** إظهار نافذة العرض الفاخرة مرّة واحدة لكل وضع/جلسة عند وجود عرض تلقائي */
+  function maybeShowOfferModal() {
+    const dlg = $("offerDialog");
+    if (!dlg || dlg.open || checkoutDialog.open || doneDialog.open) return;
+
+    const p = currentPricing();
+    const orderType = currentType();
+    const candidates = p.auto.applied.length
+      ? p.auto.applied
+      : p.auto.next
+        ? [p.auto.next]
+        : [];
+    if (!candidates.length) return;
+
+    const primary = candidates.find((o) => o.rewardType === "free_delivery") || candidates[0];
+    const seenKey = "dahab:offer-seen:" + orderType + ":" + primary.id;
+    try {
+      if (sessionStorage.getItem(seenKey) === "1") return;
+      sessionStorage.setItem(seenKey, "1");
+    } catch (_) {}
+
+    const ic = offerIconId(primary);
+    $("offerModalEmblem").innerHTML =
+      '<svg class="ic"><use href="assets/img/icons.svg#' + ic + '"></use></svg>';
+    $("offerModalTitle").textContent = offerHeadline(primary);
+    $("offerModalSub").innerHTML = offerSubHtml(primary);
+
+    const others = candidates.filter((o) => o !== primary);
+    const extraEl = $("offerModalExtra");
+    if (others.length) {
+      extraEl.innerHTML = others
+        .map((o) => "• " + escapeHtml(o.title || rewardLabel(o)))
+        .join("<br>");
+      extraEl.hidden = false;
+    } else {
+      extraEl.hidden = true;
+    }
+
+    dlg.showModal();
+  }
+
+  if ($("offerDialog")) {
+    const offerDlg = $("offerDialog");
+    $("offerModalBtn").addEventListener("click", () => offerDlg.close());
+    offerDlg.addEventListener("click", (e) => {
+      if (e.target === offerDlg) offerDlg.close();
+    });
+  }
+
+  if ($("offerDockGo")) {
+    $("offerDockGo").addEventListener("click", openCheckout);
+  }
+
+  function buildOfferProgressState(p) {
+    const { applied, next, remaining } = p.auto;
+    if (applied.length) {
+      const primary = applied.find((o) => o.rewardType === "free_delivery") || applied[0];
+      const labels = applied.map((o) => escapeHtml(o.title || rewardLabel(o))).join(" + ");
+      return {
+        show: true,
+        unlocked: true,
+        pct: 100,
+        icon: offerIconId(primary),
+        html: "مبروك! حصلت على <b>" + labels + "</b>",
+      };
+    }
+    if (next) {
+      const min = Number(next.minOrder) || 0;
+      const rw = escapeHtml(rewardLabel(next));
+      const pct = min > 0 ? Math.min(100, Math.round((p.subtotal / min) * 100)) : 0;
+      const html = p.subtotal > 0 && remaining > 0
+        ? "أضف <b>" + remaining + " " + CURRENCY + "</b> لتحصل على <b>" + rw + "</b>"
+        : rw + " للطلبات فوق <b>" + min + " " + CURRENCY + "</b>";
+      return {
+        show: true,
+        unlocked: false,
+        pct,
+        icon: offerIconId(next),
+        html,
+      };
+    }
+    return { show: false };
+  }
+
+  function renderOfferBanner() {
+    const dock = $("offerDock");
+    const p = currentPricing();
+    const st = buildOfferProgressState(p);
+
+    if (dock) {
+      if (!st.show) {
+        dock.hidden = true;
+      } else {
+        $("offerDockIc").innerHTML =
+          '<svg class="ic" aria-hidden="true"><use href="assets/img/icons.svg#' + st.icon + '"></use></svg>';
+        $("offerDockTxt").innerHTML = st.html;
+        $("offerDockFill").style.width = st.pct + "%";
+        dock.classList.toggle("is-unlocked", st.unlocked);
+        $("offerDockGo").hidden = !(st.unlocked && cart.size > 0);
+        dock.hidden = false;
+      }
+    }
+
+    const coOffer = $("coOffer");
+    if (coOffer) {
+      if (!st.show) {
+        coOffer.hidden = true;
+      } else {
+        $("coOfferTxt").innerHTML = st.html;
+        $("coOfferFill").style.width = st.pct + "%";
+        coOffer.classList.toggle("is-unlocked", st.unlocked);
+        coOffer.hidden = false;
+      }
+    }
+  }
+
+  function setCouponMsg(text, ok) {
+    const el = $("coCouponMsg");
+    if (!el) return;
+    if (!text) {
+      el.hidden = true;
+      el.textContent = "";
+      el.className = "coupon-msg";
+      return;
+    }
+    el.hidden = false;
+    el.textContent = text;
+    el.className = "coupon-msg " + (ok ? "is-ok" : "is-err");
+  }
+
+  function syncCouponButton() {
+    const btn = $("coCouponBtn");
+    const input = $("coCouponIn");
+    if (!btn || !input) return;
+    if (appliedCoupon) {
+      btn.textContent = "إزالة";
+      input.value = appliedCoupon.code;
+      input.readOnly = true;
+    } else {
+      btn.textContent = "تطبيق";
+      input.readOnly = false;
+    }
+  }
+
+  function renderPricingSummary() {
+    const subtotal = cartTotal();
+    const orderType = currentType();
+
+    // التحقق من بقاء الكوبون صالحاً بعد تعديل السلة أو تبديل نوع الطلب
+    if (appliedCoupon) {
+      const check = validateCoupon(appliedCoupon, { orderType, subtotal });
+      if (!check.ok) {
+        setCouponMsg(check.error, false);
+      } else {
+        setCouponMsg("تم تطبيق الكوبون " + appliedCoupon.code + " — " + rewardLabel(appliedCoupon), true);
+      }
+    }
+
+    const p = currentPricing();
+    $("coTotal").textContent = p.finalTotal;
+
+    const sumEl = $("coSummary");
+    if (!sumEl) return;
+
+    const rows = [];
+    const hasPromo = p.totalDiscount > 0 || p.freeDelivery || p.coupon || p.auto.applied.length > 0;
+    if (!hasPromo) {
+      sumEl.hidden = true;
+      sumEl.innerHTML = "";
+      return;
+    }
+
+    rows.push(
+      '<div class="co-sum-row"><span>المجموع الفرعي</span><span>' +
+        p.subtotal + " " + CURRENCY + "</span></div>"
+    );
+
+    for (const o of p.auto.applied) {
+      const val = o.rewardType === "free_delivery"
+        ? "توصيل مجاني"
+        : "−" + p.autoDiscount + " " + CURRENCY;
+      rows.push(
+        '<div class="co-sum-row is-disc"><span>عرض تلقائي (' +
+          escapeHtml(o.title || rewardLabel(o)) + ")</span><span>" + val + "</span></div>"
+      );
+    }
+
+    if (p.coupon) {
+      const val = p.coupon.rewardType === "free_delivery"
+        ? "توصيل مجاني"
+        : "−" + p.couponDiscount + " " + CURRENCY;
+      rows.push(
+        '<div class="co-sum-row is-gold"><span>كوبون (' +
+          escapeHtml(p.coupon.code) + ")</span><span>" + val + "</span></div>"
+      );
+    }
+
+    sumEl.innerHTML = rows.join("");
+    sumEl.hidden = false;
+  }
+
+  function refreshPromos() {
+    renderOfferBanner();
+    maybeShowOfferModal();
+    if (checkoutDialog.open) renderPricingSummary();
+  }
+
+  subscribeAutoOffers((list) => {
+    autoOffers = list;
+    refreshPromos();
+  });
+
+  if ($("coCouponBtn")) {
+    const applyOrClear = async () => {
+      if (appliedCoupon) {
+        appliedCoupon = null;
+        $("coCouponIn").value = "";
+        syncCouponButton();
+        setCouponMsg("", false);
+        renderPricingSummary();
+        return;
+      }
+
+      const raw = normalizeCode($("coCouponIn").value);
+      if (!raw) {
+        setCouponMsg("أدخل كود الكوبون أولاً.", false);
+        return;
+      }
+
+      const btn = $("coCouponBtn");
+      btn.disabled = true;
+      btn.textContent = "...";
+      try {
+        const found = await lookupCoupon(raw);
+        const check = validateCoupon(found, {
+          orderType: currentType(),
+          subtotal: cartTotal(),
+        });
+        if (!check.ok) {
+          setCouponMsg(check.error, false);
+          return;
+        }
+        appliedCoupon = found;
+        syncCouponButton();
+        setCouponMsg("تم تطبيق الكوبون " + found.code + " — " + rewardLabel(found), true);
+        renderPricingSummary();
+      } catch (err) {
+        console.error("coupon lookup error:", err);
+        setCouponMsg("تعذّر التحقق من الكوبون حالياً.", false);
+      } finally {
+        btn.disabled = false;
+        syncCouponButton();
+      }
+    };
+
+    $("coCouponBtn").addEventListener("click", applyOrClear);
+    $("coCouponIn").addEventListener("keydown", (e) => {
+      if (e.key === "Enter") {
+        e.preventDefault();
+        applyOrClear();
+      }
+    });
+  }
 
   /* ============================================================
      أدوات صغيرة
@@ -267,6 +589,7 @@ export async function mountOrderPage({ feature, buildOrder }) {
       "aria-label",
       "سلة الطلب: " + countLabel(count) + "، المجموع " + cartTotal() + " " + CURRENCY
     );
+    renderOfferBanner();
   }
 
   cartBtn.addEventListener("click", openCheckout);
@@ -359,7 +682,8 @@ export async function mountOrderPage({ feature, buildOrder }) {
 
   function drawCheckoutLines() {
     coLines.innerHTML = cartLines().map(lineHtml).join("");
-    $("coTotal").textContent = cartTotal();
+    renderOfferBanner();
+    renderPricingSummary();
 
     // الجواب الآمن هو المُركَّز، فلا يحذف ضغطُ مفتاح الإدخال شيئاً
     coLines.querySelector("[data-co-no]")?.focus();
@@ -401,6 +725,7 @@ export async function mountOrderPage({ feature, buildOrder }) {
     coErr.textContent = "";
     pendingDelete = null;   // سؤال مُعلَّق من فتحة سابقة لا معنى له
     drawCheckoutLines();
+    if (onOpenCheckout) onOpenCheckout();
     checkoutDialog.showModal();
   }
 
@@ -419,13 +744,16 @@ export async function mountOrderPage({ feature, buildOrder }) {
       return;
     }
 
+    const pricing = currentPricing();
+
     // ما يخصّ كل صفحة: الدليفري يتحقّق من الاسم والرقم والعنوان،
     // والطاولة من رقم الطاولة. والرسالة تأتي من هناك لا من هنا.
     const built = buildOrder({
       // المعرّف أداة الواجهة لا حاجة للمطبخ به، فيبقى شكل الطلب
       // المحفوظ كما هو: اسم وسعر وكمية
       items: lines.map(({ name, price, qty }) => ({ name, price, qty })),
-      total: cartTotal(),
+      total: pricing.subtotal,
+      finalTotal: pricing.finalTotal,
     });
 
     if (built.error) {
@@ -436,9 +764,28 @@ export async function mountOrderPage({ feature, buildOrder }) {
     const note = $("coNote").value.trim();
     const order = {
       ...built.order,
+      total: pricing.finalTotal,
       status: "new",
       createdAt: serverTimestamp(),
     };
+    if (pricing.totalDiscount > 0 || pricing.freeDelivery || pricing.coupon || pricing.auto.applied.length) {
+      order.subtotal = pricing.subtotal;
+      order.discount = pricing.totalDiscount;
+    }
+    if (pricing.freeDelivery) order.freeDelivery = true;
+    if (pricing.coupon) {
+      order.coupon = {
+        code: pricing.coupon.code,
+        label: rewardLabel(pricing.coupon),
+        discount: pricing.couponDiscount,
+      };
+    }
+    if (pricing.auto.applied.length) {
+      order.autoOffer = {
+        title: pricing.auto.applied.map((o) => o.title || rewardLabel(o)).join(" + "),
+        discount: pricing.autoDiscount,
+      };
+    }
     if (note) order.note = note;
 
     const btn = $("confirmBtn");
@@ -446,14 +793,20 @@ export async function mountOrderPage({ feature, buildOrder }) {
 
     try {
       const ref = await addDoc(collection(db, "orders"), order);
+      if (pricing.coupon) recordCouponUse(pricing.coupon.code);
       pingPush(ref.id);
 
       // أُفرغت السلة بالكامل، فالرسم الكامل هنا في محلّه
       cart.clear();
+      appliedCoupon = null;
+      if ($("coCouponIn")) $("coCouponIn").value = "";
+      syncCouponButton();
+      setCouponMsg("", false);
       saveCart(feature, cart);
       hideCartNote();
       draw(lastSections, lastItems);
       checkoutDialog.close();
+      if (onSubmitted) onSubmitted(order);
       doneDialog.showModal();
     } catch (err) {
       // يبقى السبب التقني في الكونسول، فالزبون يحتاج أن يعرف ما يفعل
@@ -472,5 +825,5 @@ export async function mountOrderPage({ feature, buildOrder }) {
 
   $("doneBtn").addEventListener("click", () => doneDialog.close());
 
-  return true;
+  return { ok: true, refreshPromos };
 }

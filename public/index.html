@@ -7,6 +7,7 @@
   <title>دهب | شاورما و جريل</title>
   <meta name="description" content="دهب — شاورما و جريل، حماة. استعرض قائمة الطعام أو اطلب دليفري.">
 
+  <link rel="preconnect" href="https://firestore.googleapis.com" crossorigin>
   <link rel="icon" href="assets/img/logo.png">
   <!-- أهم ملف خط: عربي 400 — يُنزَّل مع أول طلب بدل انتظار الـ CSS -->
   <link rel="preload" href="assets/fonts/ibm-plex-sans-arabic-arabic-400.woff2"
@@ -24,6 +25,92 @@
       }
     } catch (_) { /* file:// لا يسمح بتعديل العنوان */ }
   </script>
+
+  <!-- تطبيق مفاتيح الميزات قبل أول رسم، وبدء قراءة Firestore فوراً بالتوازي مع الأنماط والخطوط -->
+  <script>
+    (function () {
+      var root = document.documentElement;
+      var CACHE_KEY = "dahab:features";
+      var URL =
+        "https://firestore.googleapis.com/v1/projects/dahab-menu" +
+        "/databases/(default)/documents/settings/features" +
+        "?key=AIzaSyDsgzz_a8THcX8vhcmMcYhuSd-gjbU19jA";
+
+      function apply(f) {
+        root.dataset.fDelivery = f.delivery ? "1" : "0";
+        root.dataset.fTable = f.table ? "1" : "0";
+        root.dataset.flags = "ready";
+      }
+
+      var h = location.hostname;
+      var isLocal =
+        (["localhost", "127.0.0.1", "[::1]", ""].indexOf(h) !== -1 ||
+          h.slice(-10) === ".localhost") &&
+        new URLSearchParams(location.search).get("live") !== "1";
+
+      if (isLocal) {
+        apply({ delivery: true, table: true });
+        return;
+      }
+
+      var cached = null;
+      try {
+        var raw = localStorage.getItem(CACHE_KEY);
+        if (raw) {
+          var parsed = JSON.parse(raw);
+          cached = {
+            delivery: parsed && parsed.delivery === true,
+            table: parsed && parsed.table === true,
+          };
+        }
+      } catch (_) {}
+
+      var fallbackTimer = null;
+      if (cached) {
+        // زيارة سابقة: رسم فوري في الإطار الأول بلا وميض ولا قفز
+        apply(cached);
+      } else {
+        // أول زيارة: ننتظر ردّ REST السريع ليظهر كل ما هو مفعّل دفعةً واحدة
+        root.dataset.flags = "loading";
+        fallbackTimer = setTimeout(function () {
+          if (root.dataset.flags === "loading") root.dataset.flags = "ready";
+        }, 2000);
+      }
+
+      var ctrl = typeof AbortController !== "undefined" ? new AbortController() : null;
+      var abortTimer = ctrl ? setTimeout(function () { ctrl.abort(); }, 6000) : null;
+
+      window.__dahabFlags = fetch(URL, {
+        cache: "no-store",
+        priority: "high",
+        signal: ctrl ? ctrl.signal : undefined,
+      })
+        .then(function (res) {
+          if (res.status === 404) return { delivery: false, table: false };
+          if (!res.ok) throw new Error("features http " + res.status);
+          return res.json().then(function (body) {
+            var fields = (body && body.fields) || {};
+            return {
+              delivery: !!(fields.delivery && fields.delivery.booleanValue === true),
+              table: !!(fields.table && fields.table.booleanValue === true),
+            };
+          });
+        })
+        .then(function (flags) {
+          if (fallbackTimer) clearTimeout(fallbackTimer);
+          if (abortTimer) clearTimeout(abortTimer);
+          try { localStorage.setItem(CACHE_KEY, JSON.stringify(flags)); } catch (_) {}
+          apply(flags);
+          return { ok: true, flags: flags };
+        })
+        .catch(function (err) {
+          if (fallbackTimer) clearTimeout(fallbackTimer);
+          if (abortTimer) clearTimeout(abortTimer);
+          if (root.dataset.flags === "loading") root.dataset.flags = "ready";
+          return { ok: false, error: err };
+        });
+    })();
+  </script>
 </head>
 <body>
 
@@ -35,6 +122,7 @@
       <span class="corner bl"></span><span class="corner br"></span>
       <img class="welcome-logo" src="assets/img/logo.png" alt="دهب — شاورما و جريل">
       <p class="welcome-tag">طعم بيستاهل</p>
+      <p class="welcome-closed-badge" id="welcomeClosedBadge" hidden>المطعم مغلق حالياً للطلبات</p>
       <div class="divider welcome-divider"><span></span><i></i><span></span></div>
     </header>
 
@@ -52,16 +140,16 @@
         <span class="choice-go" aria-hidden="true">←</span>
       </a>
 
-      <a class="choice" href="/order" id="deliveryChoice" hidden>
-        <span class="choice-ic"><svg class="ic" aria-hidden="true"><use href="assets/img/icons.svg#scooter"></use></svg></span>
+      <button class="choice" type="button" id="deliveryChoice" aria-haspopup="dialog">
+        <span class="choice-ic"><svg class="ic" aria-hidden="true"><use href="assets/img/icons.svg#bag"></use></svg></span>
         <span class="choice-text">
-          <span class="choice-title">طلب دليفري</span>
-          <span class="choice-sub">اطلب ونحن نوصّله إليك</span>
+          <span class="choice-title">اطلب الآن</span>
+          <span class="choice-sub">توصيل إلى بابك أو استلام من المطعم</span>
         </span>
         <span class="choice-go" aria-hidden="true">←</span>
-      </a>
+      </button>
 
-      <button class="choice" type="button" id="tableBtn" aria-haspopup="dialog" hidden>
+      <button class="choice" type="button" id="tableBtn" aria-haspopup="dialog">
         <span class="choice-ic"><svg class="ic" aria-hidden="true"><use href="assets/img/icons.svg#table"></use></svg></span>
         <span class="choice-text">
           <span class="choice-title">طلب من الطاولة</span>
@@ -75,6 +163,39 @@
     <footer class="welcome-foot">حماة — شارع أبي الفداء</footer>
 
   </main>
+
+  <!-- ===== نافذة: توصيل أم استلام من المطعم ===== -->
+  <dialog class="scan-dialog" id="orderModeDialog" aria-labelledby="orderModeTitle">
+    <div class="frame scan-box mode-box">
+      <span class="corner sm tl"></span><span class="corner sm tr"></span>
+      <span class="corner sm bl"></span><span class="corner sm br"></span>
+
+      <h2 class="scan-title" id="orderModeTitle">كيف تودّ استلام طلبك؟</h2>
+      <p class="mode-sub">يمكنك تغيير اختيارك لاحقاً قبل تأكيد الطلب</p>
+
+      <div class="mode-choices">
+        <a class="choice mode-choice" href="/order?mode=delivery" id="goDelivery">
+          <span class="choice-ic"><svg class="ic" aria-hidden="true"><use href="assets/img/icons.svg#scooter"></use></svg></span>
+          <span class="choice-text">
+            <span class="choice-title">توصيل (دليفري)</span>
+            <span class="choice-sub">اطلب ونحن نوصّله إليك</span>
+          </span>
+          <span class="choice-go" aria-hidden="true">←</span>
+        </a>
+
+        <a class="choice mode-choice" href="/order?mode=pickup" id="goPickup">
+          <span class="choice-ic"><svg class="ic" aria-hidden="true"><use href="assets/img/icons.svg#bag"></use></svg></span>
+          <span class="choice-text">
+            <span class="choice-title">استلام من المطعم</span>
+            <span class="choice-sub">استلم طلبك جاهزاً في الوقت الذي يناسبك</span>
+          </span>
+          <span class="choice-go" aria-hidden="true">←</span>
+        </a>
+      </div>
+
+      <button class="btn ghost full" type="button" id="orderModeCloseBtn">إغلاق</button>
+    </div>
+  </dialog>
 
   <!-- ===== نافذة: كيف تطلب من الطاولة ===== -->
   <dialog class="scan-dialog" id="scanDialog" aria-labelledby="scanTitle">

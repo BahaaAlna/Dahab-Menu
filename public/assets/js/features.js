@@ -65,6 +65,12 @@ function writeCache(flags) {
   } catch (_) { /* لا يضرّ: يُقرأ من الخادم في الزيارة التالية */ }
 }
 
+/** تحديث النسخة المحفوظة محلياً (تستعملها لوحة الإدارة عند التبديل
+ *  كي يظهر التغيير فوراً عند فتح الموقع من الجهاز نفسه) */
+export function cacheFeatures(flags) {
+  writeCache(normalize(flags));
+}
+
 /* ---------- قراءة REST ----------
    طلب fetch واحد إلى واجهة Firestore العامة، يصل في أجزاء من
    الثانية لأنه لا ينتظر مكتبة ولا اتصالاً مفتوحاً. والقراءة مسموحة
@@ -123,8 +129,18 @@ export function subscribeFeatures(cb) {
     cb(known);
   }
 
-  // ٢. قراءة REST الخفيفة
-  fetchFlags().then(push).catch((err) => {
+  // ٢. قراءة REST الخفيفة — نعيد استعمال الطلب المبكّر من <head> إن وُجد
+  const early = window.__dahabFlags;
+  if (early) delete window.__dahabFlags;
+
+  const restRead = early
+    ? early.then((r) => {
+        if (!r.ok) throw r.error;
+        return normalize(r.flags);
+      })
+    : fetchFlags();
+
+  restRead.then(push).catch((err) => {
     console.error("features error:", err);
     if (!delivered) push({ ...ALL_OFF });
   });

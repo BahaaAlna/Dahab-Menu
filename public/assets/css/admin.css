@@ -71,7 +71,7 @@
 }
 
 .topbar {
-  background: var(--surface-gold);
+  background: rgba(15, 15, 15, 0.94);
   border-bottom: 1px solid var(--line-soft);
   padding: 14px 24px;
   display: flex;
@@ -81,7 +81,7 @@
   position: sticky;
   top: 0;
   z-index: 50;
-  backdrop-filter: blur(8px);
+  backdrop-filter: blur(10px);
 }
 
 .topbar-brand {
@@ -237,6 +237,15 @@
   .dash {
     flex-direction: row;
     align-items: flex-start;
+    min-height: calc(100vh - 76px);
+    /* خلفية العمود الجانبي والفاصل يمتدّان على كامل ارتفاع اللوحة بلا انقطاع */
+    background:
+      linear-gradient(to left,
+        var(--surface-sunken) 0,
+        var(--surface-sunken) 209px,
+        var(--line-soft) 209px,
+        var(--line-soft) 210px,
+        transparent 210px);
   }
 
   .side {
@@ -246,14 +255,12 @@
     flex-shrink: 0;
     padding: 20px 12px;
     border-bottom: none;
-    /* الصفحة RTL فالشريط على اليمين، والفاصل على حافته
-       الداخلية أي بينه وبين المحتوى */
-    border-inline-end: 1px solid var(--line-soft);
-    /* الشريط يبقى في مكانه والمحتوى وحده يمرّ، ويملأ طول الشاشة
-       فلا ينتهي لونه فجأة تحت آخر قسم */
+    background: transparent;
+    /* ارتفاع مرن بمقدار العناصر لا 100vh ثابتة، كي لا يدفعه
+       تذييل الصفحة للأعلى تحت الشريط العلوي عند التمرير */
     position: sticky;
-    top: 74px;
-    height: calc(100vh - 74px);
+    top: 76px;
+    max-height: calc(100vh - 76px);
     overflow-y: auto;
   }
 
@@ -636,6 +643,425 @@
   margin-bottom: 20px;
 }
 
+/* ---------- بطاقة أوقات العمل والإغلاق بهوية دهب ---------- */
+
+.hours-top {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.hours-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 5px 13px;
+  border-radius: var(--r-pill);
+  border: 1px solid rgba(110, 231, 183, 0.45);
+  background: rgba(16, 185, 129, 0.12);
+  color: #a7f3d0;
+  font-size: 0.8rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.hours-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #34d399;
+  box-shadow: 0 0 8px rgba(52, 211, 153, 0.75);
+}
+
+.hours-status.is-closed {
+  border-color: rgba(239, 68, 68, 0.45);
+  background: rgba(239, 68, 68, 0.12);
+  color: #fca5a5;
+}
+
+.hours-status.is-closed .hours-dot {
+  background: #f87171;
+  box-shadow: 0 0 8px rgba(248, 113, 113, 0.75);
+}
+
+.hours-clock {
+  margin: 0 0 12px;
+  font-size: 0.8rem;
+  color: rgba(245, 240, 230, 0.55);
+}
+
+.hours-pickers {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 14px;
+  padding-top: 14px;
+  border-top: 1px solid var(--line-faint);
+}
+
+@media (min-width: 640px) {
+  .hours-pickers {
+    grid-template-columns: 1fr 1fr;
+    align-items: start;
+  }
+}
+
+.hours-field {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.hours-lbl {
+  font-size: 0.86rem;
+  font-weight: 600;
+  color: var(--gold-light);
+}
+
+.hours-lbl small {
+  font-weight: 400;
+  color: rgba(245, 240, 230, 0.48);
+}
+
+.h-trigger {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 14px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-md);
+  background: var(--surface-gold);
+  color: var(--cream);
+  font-family: inherit;
+  text-align: start;
+  cursor: pointer;
+  transition: border-color 0.15s, background 0.15s, box-shadow 0.15s;
+}
+
+.h-trigger[aria-expanded="true"],
+.h-trigger:focus-visible {
+  outline: none;
+  border-color: var(--gold);
+  box-shadow: 0 0 0 3px var(--wash-gold);
+}
+
+@media (hover: hover) {
+  .h-trigger:hover {
+    border-color: var(--gold);
+    background: var(--wash-gold);
+  }
+}
+
+.h-trigger-ic {
+  width: 36px;
+  height: 36px;
+  flex-shrink: 0;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  border: 1px solid var(--line-soft);
+  background: var(--wash-gold);
+  color: var(--gold-light);
+}
+
+.h-trigger-ic .ic {
+  width: 18px;
+  height: 18px;
+}
+
+.h-trigger-text {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.h-trigger-text b {
+  font-size: 0.98rem;
+  font-weight: 700;
+  color: var(--gold-light);
+}
+
+.h-trigger-text small {
+  font-size: 0.74rem;
+  color: rgba(245, 240, 230, 0.5);
+}
+
+.h-trigger-chev {
+  width: 18px;
+  height: 18px;
+  flex-shrink: 0;
+  color: var(--gold);
+  transition: transform 0.18s ease;
+}
+
+.h-trigger[aria-expanded="true"] .h-trigger-chev {
+  transform: rotate(180deg);
+}
+
+.h-panel {
+  padding: 10px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-md);
+  background: var(--surface-sunken);
+  box-shadow: var(--glow-soft);
+  max-height: 210px;
+  overflow-y: auto;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(212, 175, 55, 0.45) transparent;
+}
+
+.h-panel::-webkit-scrollbar {
+  width: 5px;
+}
+
+.h-panel::-webkit-scrollbar-thumb {
+  background: rgba(212, 175, 55, 0.45);
+  border-radius: 99px;
+}
+
+.h-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 7px;
+}
+
+.h-slot {
+  padding: 9px 6px;
+  border: 1px solid var(--line-soft);
+  border-radius: var(--r-sm);
+  background: var(--char);
+  color: rgba(245, 240, 230, 0.82);
+  font-family: inherit;
+  font-size: 0.8rem;
+  font-weight: 600;
+  text-align: center;
+  cursor: pointer;
+  transition: background 0.12s, color 0.12s, border-color 0.12s;
+}
+
+.h-slot.is-on {
+  background: var(--gold);
+  border-color: var(--gold);
+  color: var(--black);
+  font-weight: 700;
+  box-shadow: var(--glow-soft);
+}
+
+@media (hover: hover) {
+  .h-slot:not(.is-on):hover {
+    border-color: var(--gold);
+    background: var(--wash-gold);
+    color: var(--gold-light);
+  }
+}
+
+.hours-foot {
+  margin-top: 16px;
+  padding-top: 14px;
+  border-top: 1px solid var(--line-faint);
+  display: flex;
+  justify-content: flex-start;
+}
+
+/* ---------- قسم الكوبونات والعروض التلقائية ---------- */
+
+.promo-form {
+  padding: 20px 22px;
+  margin-bottom: 18px;
+}
+
+.promo-grid-2,
+.promo-grid-3 {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+
+@media (min-width: 640px) {
+  .promo-grid-2 { grid-template-columns: 1fr 1fr; }
+  .promo-grid-3 { grid-template-columns: repeat(3, 1fr); }
+}
+
+.promo-field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.promo-code-row {
+  display: flex;
+  gap: 8px;
+  align-items: stretch;
+}
+
+.promo-code-in {
+  text-transform: uppercase;
+  letter-spacing: 1px;
+  font-weight: 700;
+  color: var(--gold-light);
+}
+
+.promo-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+}
+
+.promo-pill {
+  flex: 1;
+  min-width: 78px;
+  padding: 10px 10px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-sm);
+  background: var(--surface-sunken);
+  color: rgba(245, 240, 230, 0.78);
+  font-family: inherit;
+  font-size: 0.82rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.14s, color 0.14s, border-color 0.14s;
+}
+
+.promo-pill.is-on {
+  border-color: var(--gold);
+  background: var(--gold);
+  color: var(--black);
+  font-weight: 700;
+}
+
+.promo-pill:disabled {
+  opacity: 0.35;
+  cursor: not-allowed;
+}
+
+.promo-form-acts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 8px;
+}
+
+.promo-list {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.promo-card {
+  padding: 16px 18px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-lg);
+  background: var(--surface-gold);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.promo-card.is-off {
+  opacity: 0.65;
+}
+
+.promo-card-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.promo-card-title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.promo-code-badge {
+  padding: 4px 12px;
+  border: 1px solid var(--gold);
+  border-radius: var(--r-sm);
+  background: var(--wash-gold);
+  color: var(--gold-light);
+  font-weight: 700;
+  letter-spacing: 1px;
+  font-size: 0.92rem;
+}
+
+.promo-auto-title {
+  font-weight: 700;
+  color: var(--cream);
+  font-size: 0.96rem;
+}
+
+.promo-reward-badge {
+  padding: 4px 10px;
+  border-radius: var(--r-pill);
+  border: 1px solid rgba(110, 231, 183, 0.45);
+  background: rgba(16, 185, 129, 0.12);
+  color: #a7f3d0;
+  font-size: 0.78rem;
+  font-weight: 700;
+}
+
+.promo-state {
+  padding: 3px 10px;
+  border-radius: var(--r-pill);
+  font-size: 0.74rem;
+  font-weight: 700;
+  border: 1px solid var(--line-soft);
+  color: rgba(245, 240, 230, 0.72);
+}
+
+.promo-state.is-live {
+  border-color: rgba(110, 231, 183, 0.45);
+  background: rgba(16, 185, 129, 0.1);
+  color: #a7f3d0;
+}
+
+.promo-state.is-bad {
+  border-color: rgba(239, 68, 68, 0.45);
+  background: rgba(239, 68, 68, 0.12);
+  color: #fca5a5;
+}
+
+.promo-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 14px;
+  font-size: 0.8rem;
+  color: rgba(245, 240, 230, 0.65);
+}
+
+.promo-card-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding-top: 10px;
+  border-top: 1px solid var(--line-faint);
+  flex-wrap: wrap;
+}
+
+.promo-card-acts {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.promo-switch-lbl {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.82rem;
+  color: rgba(245, 240, 230, 0.78);
+  cursor: pointer;
+}
+
 .flags-head {
   font-weight: 700;
   color: var(--gold-light);
@@ -837,6 +1263,58 @@
   border-color: var(--gold);
   background: var(--wash-gold);
   color: var(--gold-light);
+}
+
+/* طلب الاستلام من المطعم وشارة موعده */
+.ord-where.is-pickup {
+  border-color: rgba(110, 231, 183, 0.45);
+  background: rgba(16, 185, 129, 0.10);
+  color: #a7f3d0;
+}
+
+.ord-pickup-time {
+  padding: 3px 10px;
+  border: 1px solid rgba(212, 175, 55, 0.35);
+  border-radius: var(--r-pill);
+  background: var(--wash-gold);
+  color: var(--gold-light);
+  font-size: 0.78rem;
+  font-weight: 600;
+}
+
+.ord-promos {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 8px;
+}
+
+.ord-promo {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 10px;
+  border-radius: var(--r-pill);
+  font-size: 0.78rem;
+  font-weight: 600;
+  border: 1px solid var(--line);
+  background: var(--wash-gold);
+  color: var(--gold-light);
+}
+
+.ord-promo.is-free,
+.ord-promo.is-auto {
+  border-color: rgba(110, 231, 183, 0.45);
+  background: rgba(16, 185, 129, 0.12);
+  color: #a7f3d0;
+}
+
+.ord-sub-was {
+  display: block;
+  font-size: 0.78rem;
+  font-weight: 400;
+  color: rgba(245, 240, 230, 0.55);
+  margin-bottom: 2px;
 }
 
 .ord-when {

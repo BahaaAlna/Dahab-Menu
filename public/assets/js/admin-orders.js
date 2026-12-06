@@ -18,7 +18,7 @@ import {
   query, orderBy, limit, onSnapshot,
 } from "./firebase.js";
 import { CURRENCY, ORDER_STATUS } from "./config.js";
-import { escapeHtml, formatPhone } from "./utils.js";
+import { escapeHtml, formatPhone, formatPickupTime } from "./utils.js";
 import { mountAlerts } from "./admin-alert.js";
 
 const $ = (id) => document.getElementById(id);
@@ -30,9 +30,10 @@ const SHOWN = 60;
 /** الحالات التي يُعدّ الطلب عندها منتهياً */
 const DONE_STATES = ["delivered", "cancelled"];
 
-/** مسار الطلب. الطاولة تُحمَل ولا تُوصَّل، فلا «في الطريق» لها */
+/** مسار الطلب. الطاولة والاستلام لا «في الطريق» لهما */
 const FLOW = {
   delivery: ["new", "confirmed", "preparing", "on_way", "delivered"],
+  pickup:   ["new", "confirmed", "preparing", "delivered"],
   table:    ["new", "confirmed", "preparing", "delivered"],
 };
 
@@ -41,7 +42,7 @@ const NEXT_LABEL = {
   confirmed: "تأكيد الطلب",
   preparing: "بدء التحضير",
   on_way:    "خرج للتوصيل",
-  delivered: { delivery: "تم التسليم", table: "تم التقديم" },
+  delivered: { delivery: "تم التسليم", pickup: "تم الاستلام", table: "تم التقديم" },
 };
 
 /** طلب جديد لم يُلمَس منذ هذه المدة يُعلَّم متأخراً (بالدقائق) */
@@ -92,10 +93,13 @@ function statusOf(key) {
 /* ---------- رسم الطلب ---------- */
 
 function headHtml(o) {
-  // الطاولة أهم ما في طلبها، والاسم أهم ما في طلب الدليفري
+  // الطاولة أهم ما في طلبها، والاستلام يحمل موعده، والتوصيل يحمل عنوانه
   const where = o.type === "table"
     ? '<span class="ord-where is-table">طاولة ' + arabicNum(o.table ?? "؟") + "</span>"
-    : '<span class="ord-where">توصيل</span>';
+    : o.type === "pickup"
+      ? '<span class="ord-where is-pickup">استلام من المطعم</span>' +
+        '<span class="ord-pickup-time">' + escapeHtml(formatPickupTime(o.pickupTime)) + "</span>"
+      : '<span class="ord-where">توصيل</span>';
 
   const st = statusOf(o.status);
   const ms = o.createdAt?.toMillis?.();
@@ -173,18 +177,52 @@ function statesHtml(o) {
     '<div class="ord-acts">' + all + "</div></details>";
 }
 
+function promosHtml(o) {
+  const badges = [];
+  if (o.freeDelivery) {
+    badges.push('<span class="ord-promo is-free">توصيل مجاني</span>');
+  }
+  if (o.coupon?.code) {
+    const d = Number(o.coupon.discount) || 0;
+    badges.push(
+      '<span class="ord-promo is-coupon">كوبون <b dir="ltr">' + escapeHtml(o.coupon.code) + "</b>" +
+        (d > 0 ? " (−" + d + " " + CURRENCY + ")" : o.coupon.label ? " · " + escapeHtml(o.coupon.label) : "") +
+      "</span>"
+    );
+  }
+  if (o.autoOffer?.title) {
+    const d = Number(o.autoOffer.discount) || 0;
+    badges.push(
+      '<span class="ord-promo is-auto">عرض تلقائي: ' + escapeHtml(o.autoOffer.title) +
+        (d > 0 ? " (−" + d + " " + CURRENCY + ")" : "") +
+      "</span>"
+    );
+  }
+  return badges.length ? '<div class="ord-promos">' + badges.join("") + "</div>" : "";
+}
+
 function orderHtml(o) {
   const note = o.note
     ? '<p class="ord-note">ملاحظة: ' + escapeHtml(o.note) + "</p>"
     : "";
+
+  const disc = Number(o.discount) || 0;
+  const sub = Number(o.subtotal) || 0;
+  const foot = disc > 0 && sub > 0
+    ? '<p class="ord-foot">' +
+        '<span class="ord-sub-was">قبل الخصم: ' + sub + " " + CURRENCY + " · خصم −" + disc + " " + CURRENCY + "</span>" +
+        '<span>المجموع: <strong>' + (Number(o.total) || 0) + "</strong> " + CURRENCY + "</span>" +
+      "</p>"
+    : '<p class="ord-foot">المجموع: <strong>' + (Number(o.total) || 0) + "</strong> " + CURRENCY + "</p>";
 
   return '<article class="ord' + (DONE_STATES.includes(o.status) ? " is-done" : "") +
     (o.status === "new" ? " is-new" : "") + '">' +
     headHtml(o) +
     whoHtml(o) +
     linesHtml(o) +
+    promosHtml(o) +
     note +
-    '<p class="ord-foot">المجموع: <strong>' + (Number(o.total) || 0) + "</strong> " + CURRENCY + "</p>" +
+    foot +
     statesHtml(o) +
   "</article>";
 }
@@ -233,6 +271,7 @@ export function mountOrders() {
     const counts = {
       all: liveAll.length,
       delivery: liveAll.filter((o) => o.type === "delivery").length,
+      pickup: liveAll.filter((o) => o.type === "pickup").length,
       table: liveAll.filter((o) => o.type === "table").length,
     };
     tabs.querySelectorAll("[data-ftype]").forEach((b) => {

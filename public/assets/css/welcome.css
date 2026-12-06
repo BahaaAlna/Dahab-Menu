@@ -52,6 +52,29 @@
   text-shadow: var(--text-glow);
 }
 
+.welcome-closed-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  margin-top: 10px;
+  padding: 5px 14px;
+  border: 1px solid rgba(239, 68, 68, 0.45);
+  border-radius: var(--r-pill);
+  background: rgba(239, 68, 68, 0.12);
+  color: #fca5a5;
+  font-size: 0.78rem;
+  font-weight: 700;
+}
+
+.welcome-closed-badge::before {
+  content: "";
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #f87171;
+  box-shadow: 0 0 8px rgba(248, 113, 113, 0.75);
+}
+
 .welcome-divider {
   margin-top: 14px;
 }
@@ -75,6 +98,25 @@
   display: flex;
   flex-direction: column;
   gap: 12px;
+}
+
+/* خيارا الطلب مخفيان افتراضياً حتى تؤكّد مفاتيح الميزات تفعيلهما على <html> */
+html:not([data-f-delivery="1"]) #deliveryChoice,
+html:not([data-f-table="1"]) #tableBtn {
+  display: none;
+}
+
+/* أول زيارة بلا نسخة محفوظة: نُخفي الصفحة للحظة وصول ردّ المفاتيح من <head>
+   فتظهر جميع الخيارات المفعّلة معاً دفعةً واحدة دون ظهور خيار واحد ثم قفز الباقي */
+html[data-flags="loading"] .welcome,
+html[data-flags="loading"] .rasf-credit {
+  opacity: 0;
+  pointer-events: none;
+}
+
+html[data-flags="ready"] .welcome,
+html[data-flags="ready"] .rasf-credit {
+  transition: opacity 0.14s ease-out;
 }
 
 .choice {
@@ -215,6 +257,39 @@
   color: rgba(245, 240, 230, 0.75);
 }
 
+/* نافذة اختيار طريقة الاستلام (توصيل / استلام من المطعم) */
+.mode-box {
+  max-width: 360px;
+}
+
+.mode-box .scan-title {
+  margin-top: 2px;
+}
+
+.mode-sub {
+  margin: 8px 0 18px;
+  font-size: 0.82rem;
+  color: rgba(245, 240, 230, 0.55);
+}
+
+.mode-choices {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-bottom: 14px;
+}
+
+.mode-choice {
+  min-height: 70px;
+  padding: 12px 14px;
+}
+
+.mode-choice .choice-ic {
+  width: 42px;
+  height: 42px;
+  font-size: 1.2rem;
+}
+
 /* ============================================================
    تحسينات الشاشات الأكبر — تُضاف فوق تنسيق الموبايل
    ============================================================ */
@@ -240,4 +315,6 @@
 @media (prefers-reduced-motion: reduce) {
   .choice { transition: none; }
   .choice:active { transform: none; }
+  html[data-flags="ready"] .welcome,
+  html[data-flags="ready"] .rasf-credit { transition: none; }
 }

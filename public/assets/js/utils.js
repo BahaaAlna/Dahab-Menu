@@ -83,3 +83,17 @@ export function formatPhoneTyping(raw) {
   else if (d.startsWith("963")) d = "0" + d.slice(3);
   return groupLocal(d.slice(0, 10));
 }
+
+/** تنسيق موعد الاستلام من المطعم ("asap" أو "HH:MM" بتوقيت سوريا) */
+export function formatPickupTime(value) {
+  if (!value || value === "asap") return "فور جاهزيته";
+  const m = /^(\d{2}):(\d{2})$/.exec(String(value));
+  if (!m) return String(value);
+
+  const h = Number(m[1]);
+  const mm = m[2];
+  const period = h < 12 ? "صباحاً" : "مساءً";
+  const h12 = h % 12 || 12;
+  const ar = (s) => String(s).replace(/\d/g, (d) => "٠١٢٣٤٥٦٧٨٩"[d]);
+  return ar(h12) + ":" + ar(mm) + " " + period;
+}

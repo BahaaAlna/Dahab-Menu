@@ -108,14 +108,22 @@ async function notifyOrder(env, id) {
 
 /** نصّ الإشعار. قيم data في FCM نصوص كلّها. */
 function message(id, f) {
-  const isTable = f.type?.stringValue === "table";
-  const where = isTable ? "طاولة " + (f.table?.integerValue ?? "؟") : "توصيل";
+  const type = f.type?.stringValue;
+  const where = type === "table"
+    ? "طاولة " + (f.table?.integerValue ?? "؟")
+    : type === "pickup"
+      ? "استلام من المطعم"
+      : "توصيل";
   const total = Number(f.total?.integerValue ?? f.total?.doubleValue ?? 0);
   const name = f.customer?.mapValue?.fields?.name?.stringValue;
+  const pt = f.pickupTime?.stringValue;
+  const pickupLabel = type === "pickup"
+    ? " · " + (!pt || pt === "asap" ? "فور جاهزيته" : pt)
+    : "";
 
   return {
     title: "طلب جديد — " + where,
-    body: total.toLocaleString("en-US") + " ل.س" + (name ? " · " + name : ""),
+    body: total.toLocaleString("en-US") + " ل.س" + (name ? " · " + name : "") + pickupLabel,
     // الوسم نفسه في admin-alert.js، فلا يتكرّر الإشعار واللوحة مفتوحة
     tag: "dahab-order-" + id,
     url: "admin.html",

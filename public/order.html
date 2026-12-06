@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>دهب | طلب دليفري</title>
+  <title>دهب | اطلب الآن</title>
 
   <link rel="icon" href="assets/img/logo.png">
   <!-- أهم ملف خط: عربي 400 — يُنزَّل مع أول طلب بدل انتظار الـ CSS -->
@@ -42,8 +42,19 @@
   <section class="order" id="orderApp">
 
     <header class="order-intro">
-      <h1 class="order-title">طلب دليفري</h1>
-      <p class="order-sub">اختر ما تريده ونحن نوصّله إليك</p>
+      <h1 class="order-title" id="orderTitle">طلب توصيل</h1>
+      <p class="order-sub" id="orderSub">اختر ما تريده ونحن نوصّله إليك</p>
+
+      <div class="mode-switch" id="modeSwitch" role="tablist" aria-label="طريقة الاستلام">
+        <button class="mode-pill is-on" type="button" role="tab" aria-selected="true" data-mode="delivery">
+          <svg class="ic" aria-hidden="true"><use href="assets/img/icons.svg#scooter"></use></svg>
+          <span>توصيل</span>
+        </button>
+        <button class="mode-pill" type="button" role="tab" aria-selected="false" data-mode="pickup">
+          <svg class="ic" aria-hidden="true"><use href="assets/img/icons.svg#bag"></use></svg>
+          <span>استلام من المطعم</span>
+        </button>
+      </div>
     </header>
 
     <main class="order-menu" id="orderMenu">
@@ -55,9 +66,7 @@
 
   </section>
 
-  <!-- ===== الرصيف السفلي: تنبيه السلة وحده =====
-       شريط السلة أُزيل، فزرّ السلة العائم يؤدّي عمله. ويبقى
-       الرصيف لأن التنبيه يحتاج موضعاً ثابتاً أسفل الشاشة. -->
+  <!-- ===== الرصيف السفلي: تنبيه السلة + شريط تقدّم العرض التلقائي ===== -->
   <div class="bottom-dock">
 
     <!-- يظهر عند حذف صنف من السلة لأنه لم يعد متوفراً، وهذا أفضل
@@ -66,6 +75,18 @@
       <span id="cartNoteText"></span>
       <button class="cart-note-x" type="button" id="cartNoteClose" aria-label="إغلاق التنبيه">×</button>
     </p>
+
+    <!-- شريط ثابت للعرض التلقائي (مثل: توصيل مجاني فوق ١٠٠٠ ل.س) مع شريط تقدّم حيّ -->
+    <div class="offer-dock" id="offerDock" hidden>
+      <div class="offer-dock-top">
+        <span class="offer-dock-ic" id="offerDockIc">
+          <svg class="ic" aria-hidden="true"><use href="assets/img/icons.svg#tag"></use></svg>
+        </span>
+        <span class="offer-dock-txt" id="offerDockTxt"></span>
+        <button class="offer-dock-go" type="button" id="offerDockGo" hidden>تأكيد الطلب</button>
+      </div>
+      <div class="offer-bar" id="offerDockBar"><i id="offerDockFill"></i></div>
+    </div>
   </div>
 
   <!-- ===== نافذة التأكيد ===== -->
@@ -77,6 +98,17 @@
 
       <div class="divider"><span></span><i></i><span></span></div>
 
+      <div class="mode-switch mode-switch-sm" id="coModeSwitch" role="tablist" aria-label="طريقة الاستلام">
+        <button class="mode-pill is-on" type="button" role="tab" aria-selected="true" data-mode="delivery">
+          <svg class="ic" aria-hidden="true"><use href="assets/img/icons.svg#scooter"></use></svg>
+          <span>توصيل</span>
+        </button>
+        <button class="mode-pill" type="button" role="tab" aria-selected="false" data-mode="pickup">
+          <svg class="ic" aria-hidden="true"><use href="assets/img/icons.svg#bag"></use></svg>
+          <span>استلام من المطعم</span>
+        </button>
+      </div>
+
       <!-- الاسم والرقم والعنوان: لا حسابات في الموقع، فتُكتب في
            كل طلب. وبها وحدها يصل الطلب إلى صاحبه. -->
       <label class="lbl" for="coName">الاسم</label>
@@ -87,16 +119,67 @@
       <input class="field-input" id="coPhone" type="tel" inputmode="numeric"
              autocomplete="tel" placeholder="0912 345 678" dir="ltr" maxlength="12" required>
 
-      <label class="lbl" for="coAddress">العنوان</label>
+      <div id="deliveryFields">
+        <label class="lbl" for="coAddress">العنوان</label>
+        <input class="field-input" id="coAddress" type="text" maxlength="200"
+               placeholder="الحي والشارع وأقرب نقطة دالّة" required>
+      </div>
 
-      <input class="field-input" id="coAddress" type="text" maxlength="200"
-             placeholder="الحي والشارع وأقرب نقطة دالّة" required>
+      <div id="pickupFields" hidden>
+        <span class="lbl">متى تريد استلام الطلب؟</span>
+        <div class="pickup-opts" id="pickupOpts" role="radiogroup" aria-label="موعد الاستلام">
+          <button class="pickup-opt is-on" type="button" role="radio" aria-checked="true" data-pt="asap">
+            فور جاهزيته
+          </button>
+          <button class="pickup-opt" type="button" role="radio" aria-checked="false" data-pt="scheduled">
+            وقت محدد
+          </button>
+        </div>
+
+        <div id="pickupTimeWrap" hidden>
+          <span class="lbl">اختر الوقت</span>
+          <div class="time-picker" id="pickupTimePicker">
+            <button class="time-trigger" type="button" id="pickupTimeTrigger"
+                    aria-expanded="false" aria-controls="pickupTimeGrid">
+              <span class="time-trigger-ic">
+                <svg class="ic" aria-hidden="true"><use href="assets/img/icons.svg#clock"></use></svg>
+              </span>
+              <span class="time-trigger-text">
+                <b id="pickupTimeVal">—</b>
+                <small>اضغط لتغيير الموعد</small>
+              </span>
+              <svg class="ic time-trigger-chev" aria-hidden="true"><use href="assets/img/icons.svg#chevron"></use></svg>
+            </button>
+            <div class="time-panel" id="pickupTimePanel" hidden>
+              <div class="time-grid" id="pickupTimeGrid" role="listbox" aria-label="أوقات الاستلام المتاحة"></div>
+            </div>
+          </div>
+          <p class="pickup-hint" id="pickupHint">الحد الأقصى للاستلام الساعة ١:٠٠ صباحاً</p>
+        </div>
+      </div>
 
       <label class="lbl" for="coNote">ملاحظات <small>(اختياري)</small></label>
       <input class="field-input" id="coNote" type="text" maxlength="300"
              placeholder="مثال: بدون بصل، الجرس معطّل">
 
-      <p class="co-min">الحد الأدنى لطلب التوصيل ٢٠٠ ل.س</p>
+      <div class="coupon-box">
+        <label class="lbl" for="coCouponIn">كود خصم <small>(اختياري)</small></label>
+        <div class="coupon-row">
+          <input class="field-input coupon-in" id="coCouponIn" type="text" dir="ltr"
+                 placeholder="أدخل الكود" maxlength="32" autocomplete="off">
+          <button class="btn ghost small coupon-btn" type="button" id="coCouponBtn">تطبيق</button>
+        </div>
+        <p class="coupon-msg" id="coCouponMsg" hidden></p>
+      </div>
+
+      <div class="co-offer" id="coOffer" hidden>
+        <div class="co-offer-txt" id="coOfferTxt"></div>
+        <div class="offer-bar" id="coOfferBar"><i id="coOfferFill"></i></div>
+      </div>
+
+      <div class="co-summary" id="coSummary" hidden></div>
+
+      <p class="co-min" id="coMinNote">الحد الأدنى لطلب التوصيل ٢٠٠ ل.س</p>
       <p class="co-total">المجموع: <strong id="coTotal">٠</strong> ل.س</p>
       <p class="err-msg" id="coErr" role="alert"></p>
 
@@ -107,12 +190,31 @@
     </form>
   </dialog>
 
+  <!-- ===== نافذة العرض التلقائي الفاخرة ===== -->
+  <dialog class="co-dialog offer-dialog" id="offerDialog" aria-labelledby="offerModalTitle">
+    <div class="frame offer-modal-box">
+      <span class="corner sm tl"></span><span class="corner sm tr"></span>
+      <span class="corner sm bl"></span><span class="corner sm br"></span>
+
+      <div class="offer-modal-emblem" id="offerModalEmblem" aria-hidden="true">
+        <svg class="ic"><use href="assets/img/icons.svg#scooter"></use></svg>
+      </div>
+      <span class="offer-modal-kicker">عرض خاص لك</span>
+      <h2 class="offer-modal-title" id="offerModalTitle">توصيل مجاني!</h2>
+      <p class="offer-modal-sub" id="offerModalSub"></p>
+      <div class="divider offer-modal-div"><span></span><i></i><span></span></div>
+      <div class="offer-modal-extra" id="offerModalExtra" hidden></div>
+
+      <button class="btn full" type="button" id="offerModalBtn">ابدأ الطلب</button>
+    </div>
+  </dialog>
+
   <!-- ===== تم الإرسال ===== -->
   <dialog class="co-dialog" id="doneDialog" aria-labelledby="doneTitle">
     <div class="co-box done-box">
       <span class="done-mark" aria-hidden="true"></span>
       <h2 class="co-title" id="doneTitle">تسلّمنا طلبك</h2>
-      <p class="done-sub">
+      <p class="done-sub" id="doneSub">
         سنتصل بك على الرقم الذي كتبته لتأكيد الطلب وموعد التسليم.
       </p>
 

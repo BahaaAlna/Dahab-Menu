@@ -20,12 +20,17 @@ import {
 } from "./firebase.js";
 import {
   COLLECTIONS, PRICE_STEP,
-  PUBLIC_MENU, FEATURE_FLAGS,
+  PUBLIC_MENU, FEATURE_FLAGS, RESTAURANT_HOURS,
 } from "./config.js";
-import { byOrder, groupBySection, escapeHtml, escapeAttr } from "./utils.js";
+import { byOrder, groupBySection, escapeHtml, escapeAttr, formatPickupTime } from "./utils.js";
 import { mountOrders } from "./admin-orders.js";
 import { mountQr } from "./admin-qr.js";
 import { mountReport } from "./admin-report.js";
+import { mountCoupons } from "./admin-coupons.js";
+import { cacheFeatures } from "./features.js";
+import {
+  DEFAULT_HOURS, normalizeHours, getClosedState, syriaNowLabel, cacheHours,
+} from "./hours.js";
 
 const $ = (id) => document.getElementById(id);
 
@@ -100,6 +105,7 @@ function openPanel() {
   mountOrders();
   mountQr();
   mountReport();
+  mountCoupons(toast);
 }
 
 function showLogin() {
@@ -224,6 +230,7 @@ function startListening() {
     clearStoredIcons();
   });
   watchFeatureFlags();
+  watchRestaurantHours();
 }
 
 /* ============================================================
@@ -678,8 +685,13 @@ function watchFeatureFlags() {
     doc(db, FEATURE_FLAGS.collection, FEATURE_FLAGS.doc),
     (snap) => {
       const data = snap.exists() ? snap.data() : null;
-      flagDelivery.checked = data?.delivery === true;
-      flagTable.checked = data?.table === true;
+      const flags = {
+        delivery: data?.delivery === true,
+        table: data?.table === true,
+      };
+      flagDelivery.checked = flags.delivery;
+      flagTable.checked = flags.table;
+      cacheFeatures(flags);
     },
     (e) => {
       console.error("features error:", e);
@@ -696,6 +708,10 @@ async function writeFlag(key, value, el) {
       { [key]: value, updatedAt: Date.now() },
       { merge: true }
     );
+    cacheFeatures({
+      delivery: flagDelivery.checked,
+      table: flagTable.checked,
+    });
     toast(value ? "تم تفعيل الميزة" : "تم إيقاف الميزة");
   } catch (e) {
     el.checked = !value; // إعادة المفتاح إلى حالته السابقة عند تعذّر الحفظ
@@ -710,3 +726,123 @@ flagDelivery.addEventListener("change", (e) =>
 flagTable.addEventListener("change", (e) =>
   writeFlag("table", e.target.checked, e.target)
 );
+
+/* ============================================================
+   10. أوقات العمل والإغلاق (بتوقيت سوريا)
+   ============================================================ */
+
+const hoursForceClosed = $("hoursForceClosed");
+const hoursScheduleOn = $("hoursScheduleOn");
+const hoursPickers = $("hoursPickers");
+const hoursStatusEl = $("hoursStatus");
+const hoursStatusText = $("hoursStatusText");
+const hoursSyriaClock = $("hoursSyriaClock");
+
+const ALL_HOURS = Array.from({ length: 24 }, (_, h) => {
+  const value = String(h).padStart(2, "0") + ":00";
+  return { value, label: formatPickupTime(value) };
+});
+
+let currentHours = { ...DEFAULT_HOURS };
+
+function setHourPanel(which, open) {
+  const other = which === "open" ? "close" : "open";
+  const panel = $(which + "HourPanel");
+  const trigger = $(which + "HourTrigger");
+  panel.hidden = !open;
+  trigger.setAttribute("aria-expanded", open ? "true" : "false");
+  if (open) {
+    $(other + "HourPanel").hidden = true;
+    $(other + "HourTrigger").setAttribute("aria-expanded", "false");
+    panel.querySelector(".h-slot.is-on")?.scrollIntoView({ block: "nearest" });
+  }
+}
+
+function renderHourGrid(which, activeVal) {
+  const grid = $(which + "HourGrid");
+  grid.innerHTML = ALL_HOURS.map((h) =>
+    '<button class="h-slot' + (h.value === activeVal ? " is-on" : "") +
+      '" type="button" role="option" aria-selected="' + (h.value === activeVal ? "true" : "false") +
+      '" data-val="' + h.value + '">' + h.label + "</button>"
+  ).join("");
+  $(which + "HourVal").textContent = formatPickupTime(activeVal);
+}
+
+function renderHoursUI() {
+  hoursForceClosed.checked = currentHours.forceClosed;
+  hoursScheduleOn.checked = currentHours.scheduleEnabled;
+  hoursPickers.hidden = !currentHours.scheduleEnabled;
+
+  renderHourGrid("open", currentHours.openTime);
+  renderHourGrid("close", currentHours.closeTime);
+
+  const state = getClosedState(currentHours);
+  hoursStatusEl.classList.toggle("is-closed", state.closed);
+  hoursStatusText.textContent = state.closed ? "مغلق الآن" : "مفتوح الآن";
+  hoursSyriaClock.textContent = "الساعة الآن: " + syriaNowLabel();
+}
+
+async function saveHoursPatch(patch) {
+  const next = normalizeHours({ ...currentHours, ...patch });
+  if (next.scheduleEnabled && next.openTime === next.closeTime) {
+    toast("ساعة الإغلاق يجب أن تختلف عن ساعة الفتح", true);
+    renderHoursUI();
+    return;
+  }
+
+  const prev = currentHours;
+  currentHours = next;
+  renderHoursUI();
+
+  try {
+    await setDoc(
+      doc(db, RESTAURANT_HOURS.collection, RESTAURANT_HOURS.doc),
+      { ...next, updatedAt: Date.now() },
+      { merge: true }
+    );
+    cacheHours(next);
+    toast("تم حفظ أوقات العمل");
+  } catch (e) {
+    currentHours = prev;
+    renderHoursUI();
+    toast("تعذّر حفظ أوقات العمل", true);
+    console.error("hours save error:", e);
+  }
+}
+
+function watchRestaurantHours() {
+  renderHoursUI();
+  onSnapshot(
+    doc(db, RESTAURANT_HOURS.collection, RESTAURANT_HOURS.doc),
+    (snap) => {
+      currentHours = normalizeHours(snap.exists() ? snap.data() : DEFAULT_HOURS);
+      cacheHours(currentHours);
+      renderHoursUI();
+    },
+    (e) => {
+      console.error("hours watch error:", e);
+      toast("تعذّرت قراءة أوقات العمل", true);
+    }
+  );
+  setInterval(renderHoursUI, 30000);
+}
+
+hoursForceClosed.addEventListener("change", (e) =>
+  saveHoursPatch({ forceClosed: e.target.checked })
+);
+hoursScheduleOn.addEventListener("change", (e) =>
+  saveHoursPatch({ scheduleEnabled: e.target.checked })
+);
+
+for (const which of ["open", "close"]) {
+  $(which + "HourTrigger").addEventListener("click", () => {
+    const isOpen = $(which + "HourTrigger").getAttribute("aria-expanded") === "true";
+    setHourPanel(which, !isOpen);
+  });
+  $(which + "HourGrid").addEventListener("click", (e) => {
+    const btn = e.target.closest(".h-slot");
+    if (!btn) return;
+    setHourPanel(which, false);
+    saveHoursPatch(which === "open" ? { openTime: btn.dataset.val } : { closeTime: btn.dataset.val });
+  });
+}

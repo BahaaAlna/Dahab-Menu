@@ -18,6 +18,7 @@
    ============================================================ */
 
 import { enablePush } from "./admin-push.js";
+import { formatPickupTime } from "./utils.js";
 
 const $ = (id) => document.getElementById(id);
 
@@ -109,11 +110,17 @@ function notify(order) {
 
   const where = order?.type === "table"
     ? "طاولة " + (order.table ?? "؟")
-    : "توصيل";
+    : order?.type === "pickup"
+      ? "استلام من المطعم"
+      : "توصيل";
+
+  const extra = order?.type === "pickup"
+    ? " · " + formatPickupTime(order.pickupTime)
+    : "";
 
   try {
     const n = new Notification("طلب جديد — " + where, {
-      body: (Number(order?.total) || 0) + " ل.س",
+      body: (Number(order?.total) || 0) + " ل.س" + extra,
       icon: "assets/img/logo.png",
       // طلبان متتاليان يُظهران إشعارين لا إشعاراً يحلّ محلّ الآخر
       tag: "dahab-order-" + (order?.id || Date.now()),

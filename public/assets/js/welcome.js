@@ -12,26 +12,72 @@
    ============================================================ */
 
 import { subscribeFeatures } from "./features.js";
+import { subscribeHours } from "./hours.js";
+import { LINK_SUFFIX } from "./dev-mode.js";
 
+const root = document.documentElement;
 const dialog = document.getElementById("scanDialog");
 const openBtn = document.getElementById("tableBtn");
 const closeBtn = document.getElementById("scanCloseBtn");
-const deliveryChoice = document.getElementById("deliveryChoice");
 
-openBtn.addEventListener("click", () => dialog.showModal());
+const orderBtn = document.getElementById("deliveryChoice");
+const orderDialog = document.getElementById("orderModeDialog");
+const orderCloseBtn = document.getElementById("orderModeCloseBtn");
+const closedBadge = document.getElementById("welcomeClosedBadge");
+
+let restaurantClosed = false;
+
+if (LINK_SUFFIX) {
+  const extra = "&" + LINK_SUFFIX.slice(1);
+  document.getElementById("goDelivery").href += extra;
+  document.getElementById("goPickup").href += extra;
+}
+
+openBtn.addEventListener("click", () => {
+  if (restaurantClosed) {
+    location.href = "/closed" + LINK_SUFFIX;
+    return;
+  }
+  dialog.showModal();
+});
 closeBtn.addEventListener("click", () => dialog.close());
+
+orderBtn.addEventListener("click", () => {
+  if (restaurantClosed) {
+    location.href = "/closed" + LINK_SUFFIX;
+    return;
+  }
+  orderDialog.showModal();
+});
+orderCloseBtn.addEventListener("click", () => orderDialog.close());
 
 /* الضغط على الخلفية السوداء خارج الصندوق يُغلق النافذة */
 dialog.addEventListener("click", (e) => {
   if (e.target === dialog) dialog.close();
 });
+orderDialog.addEventListener("click", (e) => {
+  if (e.target === orderDialog) orderDialog.close();
+});
 
 /* ---------- مفاتيح الميزات ---------- */
 
 subscribeFeatures((flags) => {
-  deliveryChoice.hidden = !flags.delivery;
-  openBtn.hidden = !flags.table;
+  root.dataset.fDelivery = flags.delivery ? "1" : "0";
+  root.dataset.fTable = flags.table ? "1" : "0";
+  root.dataset.flags = "ready";
 
-  // إغلاق نافذة الطاولة إذا أُوقفت الميزة والنافذة مفتوحة
+  // إغلاق النوافذ إذا أُوقفت الميزة والنافذة مفتوحة
+  if (!flags.delivery && orderDialog.open) orderDialog.close();
   if (!flags.table && dialog.open) dialog.close();
+});
+
+/* ---------- أوقات العمل والإغلاق ---------- */
+
+subscribeHours(({ closed }) => {
+  restaurantClosed = closed;
+  closedBadge.hidden = !closed;
+  if (closed) {
+    if (orderDialog.open) orderDialog.close();
+    if (dialog.open) dialog.close();
+  }
 });

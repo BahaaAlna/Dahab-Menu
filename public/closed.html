@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="theme-color" content="#0f0f0f">
+  <title>دهب | المطعم مغلق حالياً</title>
+
+  <link rel="preconnect" href="https://firestore.googleapis.com" crossorigin>
+  <link rel="icon" href="assets/img/logo.png">
+  <link rel="preload" href="assets/fonts/ibm-plex-sans-arabic-arabic-400.woff2"
+        as="font" type="font/woff2" crossorigin>
+
+  <link rel="stylesheet" href="assets/css/base.css">
+  <link rel="stylesheet" href="assets/css/closed.css">
+
+  <script>
+    try {
+      if (location.pathname.endsWith(".html")) {
+        history.replaceState(null, "",
+          location.pathname.replace(/(index)?\.html$/, "") + location.search + location.hash);
+      }
+    } catch (_) {}
+  </script>
+</head>
+<body>
+
+  <main class="closed-wrap">
+    <section class="frame closed-card">
+      <span class="corner tl"></span><span class="corner tr"></span>
+      <span class="corner bl"></span><span class="corner br"></span>
+
+      <p class="closed-preview" id="previewTag" hidden>وضع المعاينة — هكذا يرى الزبون الصفحة عند الإغلاق</p>
+
+      <img class="closed-logo" src="assets/img/logo.png" alt="دهب — شاورما و جريل">
+      <div class="divider closed-divider"><span></span><i></i><span></span></div>
+
+      <div class="closed-emblem" aria-hidden="true">
+        <svg class="ic"><use href="assets/img/icons.svg#clock"></use></svg>
+      </div>
+
+      <span class="closed-pill" id="closedPill">مغلق الآن</span>
+
+      <h1 class="closed-title" id="closedTitle">نعتذر، المطعم مغلق حالياً</h1>
+      <p class="closed-msg" id="closedMsg">
+        توقّف استقبال الطلبات في الوقت الحالي. يمكنك تصفّح قائمة الطعام والأسعار ريثما نعود لاستقبالكم.
+      </p>
+
+      <div class="closed-hours" id="closedHoursBox" hidden>
+        <div class="closed-hours-row">
+          <span>أوقات العمل اليومية</span>
+          <b id="closedHoursRange">—</b>
+        </div>
+        <div class="closed-hours-sub" id="closedNextOpen"></div>
+      </div>
+
+      <div class="closed-actions">
+        <a class="btn full" href="/menu" id="closedMenuLink">استعراض قائمة الطعام</a>
+        <a class="btn ghost full" href="./" id="closedHomeLink">العودة إلى الصفحة الرئيسية</a>
+      </div>
+    </section>
+
+    <footer class="closed-foot">حماة — شارع أبي الفداء</footer>
+  </main>
+
+  <!-- ===== حقوق التطوير ===== -->
+  <p class="rasf-credit">
+    <span lang="ar" dir="rtl">تم تطوير هذا الموقع بواسطة <a href="https://rasf.studio" target="_blank" rel="noopener">RASF-Studio</a></span>
+    <span lang="en" dir="ltr">This site was developed by <a href="https://rasf.studio" target="_blank" rel="noopener">RASF-Studio</a></span>
+  </p>
+
+  <script type="module" src="assets/js/closed.js"></script>
+</body>
+</html>

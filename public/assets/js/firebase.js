@@ -31,6 +31,7 @@ export {
   writeBatch,
   getDocs,
   serverTimestamp,
+  increment,
 } from "https://www.gstatic.com/firebasejs/10.7.0/firebase-firestore.js";
 
 /* تسجيل الدخول للموظف وحده: حسابات الزبائن أُزيلت، فلم يبقَ

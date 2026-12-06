@@ -60,6 +60,16 @@ export const ORDER_STATUS = {
  *  الميزة مطفأة ما لم تكن قيمتها true صراحةً. */
 export const FEATURE_FLAGS = { collection: "settings", doc: "features" };
 
+/** وثيقة أوقات العمل والإغلاق (بتوقيت سوريا).
+ *  تقرأها صفحات الزبائن، وتكتبها لوحة الإدارة وحدها. */
+export const RESTAURANT_HOURS = { collection: "settings", doc: "hours" };
+
+/** مجموعتا الكوبونات والعروض التلقائية */
+export const PROMOS = {
+  coupons: "coupons",
+  autoOffers: "auto_offers",
+};
+
 /** وثيقة قائمة الطعام المجمّعة التي يقرأها الزبائن.
  *  قراءة واحدة بدل ثمانٍ وثمانين، وهي ما يُبقي المشروع ضمن
  *  الخطة المجانية. تكتبها لوحة الإدارة تلقائياً عند أي تعديل. */

@@ -93,6 +93,10 @@
           <svg class="ic" aria-hidden="true"><use href="assets/img/icons.svg#dome"></use></svg>
           <span>الأصناف</span>
         </button>
+        <button class="side-item" type="button" data-pane="coupons">
+          <svg class="ic" aria-hidden="true"><use href="assets/img/icons.svg#tag"></use></svg>
+          <span>الكوبونات والعروض</span>
+        </button>
         <button class="side-item" type="button" data-pane="qr">
           <svg class="ic" aria-hidden="true"><use href="assets/img/icons.svg#scan"></use></svg>
           <span>رموز الطاولات</span>
@@ -136,6 +140,7 @@
         <div class="ord-tabs" id="ordTabs" role="tablist" aria-label="نوع الطلب">
           <button class="ord-tab is-on" type="button" data-ftype="all">الكل <i>٠</i></button>
           <button class="ord-tab" type="button" data-ftype="delivery">توصيل <i>٠</i></button>
+          <button class="ord-tab" type="button" data-ftype="pickup">استلام <i>٠</i></button>
           <button class="ord-tab" type="button" data-ftype="table">طاولات <i>٠</i></button>
         </div>
 
@@ -300,6 +305,155 @@
       <button class="add-section" id="addSectionBtn">+ إضافة قسم جديد</button>
       </section>
 
+      <!-- ===================== الكوبونات والعروض ===================== -->
+      <section class="pane" id="pane-coupons" hidden>
+        <div class="pane-head">
+          <h2 class="pane-title">الكوبونات والعروض</h2>
+        </div>
+
+        <div class="ord-tabs" id="promoTabs" role="tablist" aria-label="نوع العروض">
+          <button class="ord-tab is-on" type="button" data-ptab="coupons">كوبونات الخصم <i id="cpTabCount">٠</i></button>
+          <button class="ord-tab" type="button" data-ptab="auto">العروض التلقائية <i id="aoTabCount">٠</i></button>
+        </div>
+
+        <!-- ===== 1. كوبونات الخصم (بكود) ===== -->
+        <div id="promoSubCoupons">
+          <form class="frame promo-form" id="couponForm" novalidate>
+            <span class="corner sm tl"></span><span class="corner sm tr"></span>
+            <span class="corner sm bl"></span><span class="corner sm br"></span>
+
+            <div class="flags-head" id="cpFormHead">إضافة كوبون خصم جديد</div>
+            <p class="flags-note">يُدخل الزبون الكود في نافذة تأكيد الطلب للحصول على الخصم أو التوصيل المجاني.</p>
+
+            <div class="promo-grid-2">
+              <div class="promo-field">
+                <label class="hours-lbl" for="cpCode">كود الكوبون</label>
+                <div class="promo-code-row">
+                  <input class="field-input promo-code-in" id="cpCode" type="text" dir="ltr"
+                         placeholder="مثال: DAHAB10" maxlength="32" autocomplete="off">
+                  <button class="btn ghost small" type="button" id="cpGenBtn">توليد</button>
+                </div>
+              </div>
+
+              <div class="promo-field">
+                <span class="hours-lbl">نوع الخصم</span>
+                <div class="promo-pills" id="cpRewardPills" role="radiogroup" aria-label="نوع الخصم">
+                  <button class="promo-pill is-on" type="button" data-rw="percent">نسبة %</button>
+                  <button class="promo-pill" type="button" data-rw="fixed">مبلغ ثابت</button>
+                  <button class="promo-pill" type="button" data-rw="free_delivery">توصيل مجاني</button>
+                </div>
+              </div>
+            </div>
+
+            <div class="promo-grid-2">
+              <div class="promo-field" id="cpValueWrap">
+                <label class="hours-lbl" for="cpValue" id="cpValueLbl">نسبة الخصم (%)</label>
+                <input class="field-input" id="cpValue" type="number" min="1" step="1" placeholder="مثلاً: 15">
+              </div>
+
+              <div class="promo-field">
+                <span class="hours-lbl">يشمل الطلبات</span>
+                <div class="promo-pills" id="cpAppliesPills" role="group" aria-label="أنواع الطلبات المشمولة">
+                  <button class="promo-pill is-on" type="button" data-ap="delivery">توصيل</button>
+                  <button class="promo-pill is-on" type="button" data-ap="pickup">استلام</button>
+                  <button class="promo-pill is-on" type="button" data-ap="table">طاولة</button>
+                </div>
+              </div>
+            </div>
+
+            <div class="promo-grid-3">
+              <div class="promo-field">
+                <label class="hours-lbl" for="cpMinOrder">حد أدنى للطلب <small>(ل.س، اختياري)</small></label>
+                <input class="field-input" id="cpMinOrder" type="number" min="0" step="50" placeholder="0">
+              </div>
+
+              <div class="promo-field">
+                <label class="hours-lbl" for="cpMaxUses">أقصى عدد استخدام <small>(اختياري)</small></label>
+                <input class="field-input" id="cpMaxUses" type="number" min="0" step="1" placeholder="غير محدود">
+              </div>
+
+              <div class="promo-field">
+                <label class="hours-lbl" for="cpExpires">تاريخ الانتهاء <small>(اختياري)</small></label>
+                <input class="field-input" id="cpExpires" type="date">
+              </div>
+            </div>
+
+            <p class="err-msg" id="cpErr" role="alert"></p>
+
+            <div class="promo-form-acts">
+              <button class="btn small" type="submit" id="cpSaveBtn">إضافة الكوبون</button>
+              <button class="btn ghost small" type="button" id="cpCancelBtn" hidden>إلغاء التعديل</button>
+            </div>
+          </form>
+
+          <div class="promo-list" id="couponsList"></div>
+        </div>
+
+        <!-- ===== 2. العروض التلقائية (Auto-Triggers) ===== -->
+        <div id="promoSubAuto" hidden>
+          <form class="frame promo-form" id="autoOfferForm" novalidate>
+            <span class="corner sm tl"></span><span class="corner sm tr"></span>
+            <span class="corner sm bl"></span><span class="corner sm br"></span>
+
+            <div class="flags-head" id="aoFormHead">إضافة عرض تلقائي جديد</div>
+            <p class="flags-note">يُطبَّق تلقائياً فور بلوغ طلب الزبون المبلغ المحدّد دون الحاجة لكتابة كود (مثل: توصيل مجاني فوق ١٠٠٠ ل.س).</p>
+
+            <div class="promo-grid-2">
+              <div class="promo-field">
+                <label class="hours-lbl" for="aoMinOrder">عندما يكون مجموع الطلب ≥ (ل.س)</label>
+                <input class="field-input" id="aoMinOrder" type="number" min="0" step="50" placeholder="مثلاً: 1000">
+              </div>
+
+              <div class="promo-field">
+                <span class="hours-lbl">المكافأة التلقائية</span>
+                <div class="promo-pills" id="aoRewardPills" role="radiogroup" aria-label="المكافأة التلقائية">
+                  <button class="promo-pill is-on" type="button" data-rw="free_delivery">توصيل مجاني</button>
+                  <button class="promo-pill" type="button" data-rw="percent">نسبة %</button>
+                  <button class="promo-pill" type="button" data-rw="fixed">مبلغ ثابت</button>
+                </div>
+              </div>
+            </div>
+
+            <div class="promo-grid-2">
+              <div class="promo-field" id="aoValueWrap" hidden>
+                <label class="hours-lbl" for="aoValue" id="aoValueLbl">قيمة الخصم</label>
+                <input class="field-input" id="aoValue" type="number" min="1" step="1" placeholder="مثلاً: 10">
+              </div>
+
+              <div class="promo-field">
+                <label class="hours-lbl" for="aoTitle">عنوان العرض للزبون <small>(اختياري)</small></label>
+                <input class="field-input" id="aoTitle" type="text" maxlength="80" placeholder="يُولَّد تلقائياً إن تُرك فارغاً">
+              </div>
+            </div>
+
+            <div class="promo-grid-2">
+              <div class="promo-field">
+                <span class="hours-lbl">يشمل الطلبات</span>
+                <div class="promo-pills" id="aoAppliesPills" role="group" aria-label="أنواع الطلبات المشمولة">
+                  <button class="promo-pill is-on" type="button" data-ap="delivery">توصيل</button>
+                  <button class="promo-pill" type="button" data-ap="pickup">استلام</button>
+                  <button class="promo-pill" type="button" data-ap="table">طاولة</button>
+                </div>
+              </div>
+
+              <div class="promo-field">
+                <label class="hours-lbl" for="aoExpires">تاريخ الانتهاء <small>(اختياري)</small></label>
+                <input class="field-input" id="aoExpires" type="date">
+              </div>
+            </div>
+
+            <p class="err-msg" id="aoErr" role="alert"></p>
+
+            <div class="promo-form-acts">
+              <button class="btn small" type="submit" id="aoSaveBtn">إضافة العرض التلقائي</button>
+              <button class="btn ghost small" type="button" id="aoCancelBtn" hidden>إلغاء التعديل</button>
+            </div>
+          </form>
+
+          <div class="promo-list" id="autoOffersList"></div>
+        </div>
+      </section>
+
       <!-- ===================== الإعدادات ===================== -->
       <section class="pane" id="pane-settings" hidden>
         <div class="pane-head">
@@ -318,8 +472,8 @@
 
         <label class="flag-row" for="flagDelivery">
           <span class="flag-text">
-            <span class="flag-name">طلب دليفري</span>
-            <span class="flag-sub">صفحة الطلب وحساب الزبون</span>
+            <span class="flag-name">الطلبات الخارجية (توصيل واستلام)</span>
+            <span class="flag-sub">زر «اطلب الآن» وخيارا التوصيل والاستلام من المطعم</span>
           </span>
           <input type="checkbox" class="switch" id="flagDelivery">
           <span class="switch-track" aria-hidden="true"></span>
@@ -333,6 +487,85 @@
           <input type="checkbox" class="switch" id="flagTable">
           <span class="switch-track" aria-hidden="true"></span>
         </label>
+      </div>
+
+      <!-- أوقات العمل والإغلاق -->
+      <div class="frame flags-card hours-card">
+        <span class="corner sm tl"></span><span class="corner sm tr"></span>
+        <span class="corner sm bl"></span><span class="corner sm br"></span>
+
+        <div class="hours-top">
+          <div>
+            <div class="flags-head">أوقات العمل والإغلاق</div>
+            <p class="flags-note">
+              خلال وقت الإغلاق تظهر للزبون صفحة «المطعم مغلق حالياً» عند محاولة الطلب، مع إبقاء قائمة الطعام مفتوحة للاستعراض.
+            </p>
+          </div>
+          <div class="hours-status" id="hoursStatus">
+            <span class="hours-dot" aria-hidden="true"></span>
+            <span id="hoursStatusText">مفتوح الآن</span>
+          </div>
+        </div>
+
+        <p class="hours-clock" id="hoursSyriaClock">الساعة الآن: —</p>
+
+        <label class="flag-row" for="hoursForceClosed">
+          <span class="flag-text">
+            <span class="flag-name">إغلاق فوري الآن</span>
+            <span class="flag-sub">إيقاف استقبال جميع الطلبات فوراً (لحالات الطوارئ أو العطل)</span>
+          </span>
+          <input type="checkbox" class="switch" id="hoursForceClosed">
+          <span class="switch-track" aria-hidden="true"></span>
+        </label>
+
+        <label class="flag-row" for="hoursScheduleOn">
+          <span class="flag-text">
+            <span class="flag-name">إغلاق تلقائي حسب الوقت</span>
+            <span class="flag-sub">يُغلق ويُفتح تلقائياً يومياً، ويتبع الاستلام المسبق ساعة الإغلاق</span>
+          </span>
+          <input type="checkbox" class="switch" id="hoursScheduleOn">
+          <span class="switch-track" aria-hidden="true"></span>
+        </label>
+
+        <div class="hours-pickers" id="hoursPickers" hidden>
+          <div class="hours-field">
+            <span class="hours-lbl">ساعة الفتح</span>
+            <button class="h-trigger" type="button" id="openHourTrigger"
+                    aria-expanded="false" aria-controls="openHourPanel">
+              <span class="h-trigger-ic"><svg class="ic" aria-hidden="true"><use href="assets/img/icons.svg#clock"></use></svg></span>
+              <span class="h-trigger-text">
+                <b id="openHourVal">١١:٠٠ صباحاً</b>
+                <small>اضغط لاختيار ساعة الفتح</small>
+              </span>
+              <svg class="ic h-trigger-chev" aria-hidden="true"><use href="assets/img/icons.svg#chevron"></use></svg>
+            </button>
+            <div class="h-panel" id="openHourPanel" hidden>
+              <div class="h-grid" id="openHourGrid" role="listbox" aria-label="ساعة الفتح"></div>
+            </div>
+          </div>
+
+          <div class="hours-field">
+            <span class="hours-lbl">ساعة الإغلاق</span>
+            <button class="h-trigger" type="button" id="closeHourTrigger"
+                    aria-expanded="false" aria-controls="closeHourPanel">
+              <span class="h-trigger-ic"><svg class="ic" aria-hidden="true"><use href="assets/img/icons.svg#clock"></use></svg></span>
+              <span class="h-trigger-text">
+                <b id="closeHourVal">١:٠٠ صباحاً</b>
+                <small>اضغط لاختيار ساعة الإغلاق</small>
+              </span>
+              <svg class="ic h-trigger-chev" aria-hidden="true"><use href="assets/img/icons.svg#chevron"></use></svg>
+            </button>
+            <div class="h-panel" id="closeHourPanel" hidden>
+              <div class="h-grid" id="closeHourGrid" role="listbox" aria-label="ساعة الإغلاق"></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="hours-foot">
+          <a class="btn ghost small" href="/closed?preview=1" target="_blank" rel="noopener">
+            معاينة صفحة الإغلاق
+          </a>
+        </div>
       </div>
 
       </section>
