@@ -214,6 +214,8 @@ html[data-flags="ready"] .rasf-credit {
   padding: 16px;
   border: none;
   background: transparent;
+  overflow-y: auto;
+  overscroll-behavior: contain;
 }
 
 /* مهم: تتحدّد display بـ [open] وحدها، وإلا ظهرت النافذة وهي مغلقة */

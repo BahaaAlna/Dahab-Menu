@@ -150,4 +150,11 @@
     <circle cx="8.5" cy="8.5" r="1.4"/>
   </symbol>
 
+  <!-- تقويم: منتقي التاريخ المخصّص بهوية دهب -->
+  <symbol id="calendar" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+          stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+    <rect x="3.5" y="5" width="17" height="15.5" rx="2.5"/>
+    <path d="M3.5 9.8h17M8 3.2v3.2M16 3.2v3.2"/>
+  </symbol>
+
 </svg>

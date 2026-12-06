@@ -477,13 +477,14 @@
 .modal-back {
   position: fixed;
   inset: 0;
-  background: rgba(0, 0, 0, 0.75);
+  background: rgba(0, 0, 0, 0.78);
   display: none;
   align-items: center;
   justify-content: center;
   z-index: 100;
-  padding: 20px;
+  padding: 12px;
   backdrop-filter: blur(4px);
+  overscroll-behavior: contain;
 }
 
 .modal-back.active {
@@ -493,6 +494,9 @@
 .modal {
   max-width: 390px;
   width: 100%;
+  max-height: calc(100dvh - 32px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
   padding: 24px 22px;
   animation: fadeUp 0.35s ease both;
 }
@@ -584,6 +588,41 @@
    ============================================================ */
 
 @media (max-width: 600px) {
+  .topbar {
+    padding: 10px 14px;
+  }
+
+  .topbar-brand {
+    gap: 10px;
+  }
+
+  .topbar-brand img {
+    width: 38px;
+  }
+
+  .topbar-brand .name {
+    font-size: 1.1rem;
+  }
+
+  .topbar-actions {
+    gap: 6px;
+  }
+
+  .side {
+    top: 58px;
+    padding: 8px 10px;
+  }
+
+  .container {
+    padding: 16px 12px calc(60px + env(safe-area-inset-bottom, 0px));
+  }
+
+  .stats {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+    margin-bottom: 20px;
+  }
+
   .item-row,
   .add-row {
     grid-template-columns: 1fr;
@@ -618,14 +657,6 @@
 
   .section-body {
     padding: 12px 16px 18px;
-  }
-
-  .topbar {
-    padding: 12px 16px;
-  }
-
-  .topbar-brand .name {
-    font-size: 1.1rem;
   }
 
   .modal {
@@ -900,6 +931,8 @@
 }
 
 .promo-code-in {
+  flex: 1;
+  min-width: 0;
   text-transform: uppercase;
   letter-spacing: 1px;
   font-weight: 700;
@@ -1054,12 +1087,204 @@
 }
 
 .promo-switch-lbl {
+  position: relative;
   display: inline-flex;
   align-items: center;
   gap: 8px;
   font-size: 0.82rem;
   color: rgba(245, 240, 230, 0.78);
   cursor: pointer;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.promo-public-row {
+  margin-top: 6px;
+  margin-bottom: 6px;
+}
+
+/* ---------- منتقي التاريخ المخصّص بهوية دهب (.dp-*) ---------- */
+
+.dp-wrap {
+  position: relative;
+  width: 100%;
+}
+
+.dp-trigger {
+  width: 100%;
+  min-height: 46px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 9px 12px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-sm);
+  background: var(--surface-sunken);
+  color: var(--cream);
+  font-family: inherit;
+  font-size: 0.92rem;
+  text-align: start;
+  cursor: pointer;
+  transition: border-color 0.15s, background 0.15s, box-shadow 0.15s;
+}
+
+.dp-trigger[aria-expanded="true"],
+.dp-trigger:focus-visible {
+  outline: none;
+  border-color: var(--gold);
+  box-shadow: 0 0 0 3px var(--wash-gold);
+}
+
+.dp-ic {
+  width: 28px;
+  height: 28px;
+  flex-shrink: 0;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--wash-gold);
+  color: var(--gold-light);
+}
+
+.dp-ic .ic {
+  width: 15px;
+  height: 15px;
+}
+
+.dp-val {
+  flex: 1;
+  min-width: 0;
+  font-weight: 600;
+  color: var(--gold-light);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.dp-val.is-empty {
+  font-weight: 400;
+  color: rgba(245, 240, 230, 0.42);
+}
+
+.dp-chev {
+  width: 16px;
+  height: 16px;
+  flex-shrink: 0;
+  color: var(--gold);
+  transition: transform 0.18s ease;
+}
+
+.dp-trigger[aria-expanded="true"] .dp-chev {
+  transform: rotate(180deg);
+}
+
+.dp-panel {
+  margin-top: 8px;
+  padding: 12px;
+  border: 1px solid var(--gold-deep);
+  border-radius: var(--r-md);
+  background: var(--char);
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.6), var(--glow-soft);
+}
+
+.dp-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+
+.dp-month {
+  font-size: 0.92rem;
+  color: var(--gold-light);
+  font-weight: 700;
+}
+
+.dp-nav {
+  width: 32px;
+  height: 32px;
+  border: 1px solid var(--line-soft);
+  border-radius: var(--r-xs);
+  background: var(--surface-sunken);
+  color: var(--gold);
+  font-family: inherit;
+  font-size: 0.95rem;
+  cursor: pointer;
+}
+
+.dp-nav:active {
+  transform: scale(0.93);
+  border-color: var(--gold);
+}
+
+.dp-dow {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 4px;
+  margin-bottom: 6px;
+  text-align: center;
+  font-size: 0.74rem;
+  font-weight: 700;
+  color: rgba(245, 240, 230, 0.48);
+}
+
+.dp-grid {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 4px;
+}
+
+.dp-day {
+  height: 34px;
+  border: 1px solid transparent;
+  border-radius: var(--r-xs);
+  background: transparent;
+  color: var(--cream);
+  font-family: inherit;
+  font-size: 0.82rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.12s, color 0.12s, border-color 0.12s;
+}
+
+.dp-day.is-today {
+  border-color: var(--gold-deep);
+  color: var(--gold-light);
+}
+
+.dp-day.is-on {
+  background: var(--gold);
+  border-color: var(--gold);
+  color: var(--black);
+  font-weight: 700;
+  box-shadow: var(--glow-soft);
+}
+
+.dp-foot {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: 10px;
+  padding-top: 10px;
+  border-top: 1px solid var(--line-faint);
+}
+
+.dp-act {
+  flex: 1;
+  padding: 7px 10px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-sm);
+  background: var(--surface-sunken);
+  color: var(--gold-light);
+  font-family: inherit;
+  font-size: 0.8rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.dp-act.is-clear {
+  color: rgba(245, 240, 230, 0.65);
 }
 
 .flags-head {
@@ -1105,16 +1330,20 @@
 
 /* المفتاح نفسه مخفي بصرياً لكنه يبقى حقلاً حقيقياً،
    فيعمل التركيز بالكيبورد والمسافة كما يتوقّع المستخدم. */
-.flag-row .switch {
+/* ---------- أزرار التبديل (Switch) موحّدة في كل اللوحة بلا مربع اختيار ---------- */
+.switch {
   position: absolute;
   opacity: 0;
   width: 0;
   height: 0;
+  margin: 0;
+  pointer-events: none;
 }
 
 .switch-track {
   position: relative;
   flex: none;
+  display: inline-block;
   width: 48px;
   height: 27px;
   border-radius: 999px;
@@ -1135,17 +1364,20 @@
   transition: transform 0.2s ease, background 0.2s ease;
 }
 
-.flag-row .switch:checked ~ .switch-track {
+.switch:checked + .switch-track,
+.switch:checked ~ .switch-track {
   background: linear-gradient(135deg, var(--gold), var(--gold-light));
   border-color: var(--gold);
 }
 
-.flag-row .switch:checked ~ .switch-track::after {
+.switch:checked + .switch-track::after,
+.switch:checked ~ .switch-track::after {
   background: var(--black);
   transform: translateX(-21px);
 }
 
-.flag-row .switch:focus-visible ~ .switch-track {
+.switch:focus-visible + .switch-track,
+.switch:focus-visible ~ .switch-track {
   outline: 2px solid var(--gold-light);
   outline-offset: 3px;
 }
@@ -1594,12 +1826,19 @@
   gap: 8px;
   margin-bottom: 14px;
   overflow-x: auto;
+  scrollbar-width: none;
+  -webkit-overflow-scrolling: touch;
+}
+
+.ord-tabs::-webkit-scrollbar {
+  display: none;
 }
 
 .ord-tab {
   display: inline-flex;
   align-items: center;
   gap: 8px;
+  flex-shrink: 0;
   padding: 8px 16px;
   border: 1px solid var(--line);
   border-radius: var(--r-pill);
@@ -1738,21 +1977,28 @@
 }
 
 .qr-dialog {
-  width: min(88vw, 340px);
+  width: min(calc(100vw - 24px), 350px);
+  max-height: calc(100dvh - 24px);
   padding: 0;
   border: 1px solid var(--gold);
-  border-radius: var(--r-md);
+  border-radius: var(--r-xl);
   background: var(--char);
   color: var(--cream);
+  overflow: hidden;
 }
 
 .qr-dialog::backdrop {
-  background: rgba(0, 0, 0, 0.75);
+  background: rgba(0, 0, 0, 0.78);
+  backdrop-filter: blur(4px);
 }
 
 .qr-big {
-  padding: 20px;
+  padding: 20px 18px;
   text-align: center;
+  max-height: calc(100dvh - 26px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
 }
 
 .qr-big h3 {
@@ -2031,6 +2277,11 @@
   font-family: var(--font-display);
   font-size: 1.1rem;
   color: var(--gold);
+}
+
+.rep-sheet {
+  overflow-x: auto;
+  max-width: 100%;
 }
 
 .rep-table {
@@ -2316,5 +2567,65 @@
   body.print-report * {
     -webkit-print-color-adjust: exact;
     print-color-adjust: exact;
+  }
+}
+
+/* ============================================================
+   ضبط الهاتف النهائي — في أسفل الملف لضمان عدم تجاوز أي قاعدة لاحقة له
+   ============================================================ */
+@media screen and (max-width: 600px) {
+  .flags-card,
+  .promo-form {
+    padding: 16px 14px;
+  }
+
+  .qr-bar.rep-bar-form {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .qr-bar.rep-bar-form .qr-field,
+  .qr-bar.rep-bar-form .dp-wrap,
+  .qr-bar.rep-bar-form .btn {
+    width: 100%;
+  }
+
+  .qr-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+  }
+
+  .ord-main {
+    flex-wrap: wrap;
+  }
+
+  .ord-next {
+    flex: 1 1 100%;
+  }
+
+  .ord-cancel,
+  .ord-del {
+    flex: 1;
+  }
+
+  .alert-bar {
+    flex-wrap: wrap;
+    padding: 14px;
+  }
+
+  .alert-bar .btn {
+    flex: 1;
+  }
+
+  .promo-card {
+    padding: 14px;
+  }
+
+  .promo-card-acts {
+    width: 100%;
+  }
+
+  .promo-card-acts .btn {
+    flex: 1;
   }
 }

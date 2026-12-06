@@ -21,6 +21,7 @@
 import { db, collection, query, where, orderBy, limit, getDocs } from "./firebase.js";
 import { CURRENCY } from "./config.js";
 import { escapeHtml, formatPhone, formatPickupTime } from "./utils.js";
+import { mountDatePicker } from "./date-picker.js";
 
 const $ = (id) => document.getElementById(id);
 
@@ -226,6 +227,8 @@ function toCsv(orders) {
 export function mountReport() {
   const fromEl = $("repFrom");
   const toEl = $("repTo");
+  const fromDp = mountDatePicker(fromEl, { placeholder: "تاريخ البداية" });
+  const toDp = mountDatePicker(toEl, { placeholder: "تاريخ النهاية" });
   const outEl = $("repOut");
   const errEl = $("repErr");
   const loadBtn = $("repLoadBtn");
@@ -235,6 +238,8 @@ export function mountReport() {
   function setRange(from, to) {
     fromEl.value = ymd(from);
     toEl.value = ymd(to);
+    fromDp.sync();
+    toDp.sync();
   }
 
   async function load() {

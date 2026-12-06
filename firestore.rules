@@ -178,11 +178,13 @@ service cloud.firestore {
     }
 
     /* ---------- كوبونات الخصم ----------
-       الزبون يتحقّق من كود واحد كتبه (get)، ولا يستطيع استعراض القائمة (list).
+       الزبون يتحقّق من كود واحد كتبه (get)، ويستعرض فقط الكوبونات التي
+       اختار المدير إظهارها للزبائن (showPublic == true).
        بعد إرسال الطلب يُسمح فقط بزيادة usedCount بمقدار 1 للكوبون الفعّال. */
     match /coupons/{code} {
       allow get: if true;
-      allow list, create, delete: if isStaff();
+      allow list: if isStaff() || resource.data.showPublic == true;
+      allow create, delete: if isStaff();
       allow update: if isStaff()
         || (
           request.resource.data.diff(resource.data).affectedKeys().hasOnly(['usedCount'])

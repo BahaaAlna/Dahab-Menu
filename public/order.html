@@ -2,7 +2,8 @@
 <html lang="ar" dir="rtl">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
+  <meta name="theme-color" content="#0f0f0f">
   <title>دهب | اطلب الآن</title>
 
   <link rel="icon" href="assets/img/logo.png">
@@ -91,101 +92,111 @@
 
   <!-- ===== نافذة التأكيد ===== -->
   <dialog class="co-dialog" id="checkoutDialog" aria-labelledby="coTitle">
-    <form method="dialog" class="co-box" id="checkoutForm">
-      <h2 class="co-title" id="coTitle">تأكيد الطلب</h2>
-
-      <div class="co-lines" id="coLines"></div>
-
-      <div class="divider"><span></span><i></i><span></span></div>
-
-      <div class="mode-switch mode-switch-sm" id="coModeSwitch" role="tablist" aria-label="طريقة الاستلام">
-        <button class="mode-pill is-on" type="button" role="tab" aria-selected="true" data-mode="delivery">
-          <svg class="ic" aria-hidden="true"><use href="assets/img/icons.svg#scooter"></use></svg>
-          <span>توصيل</span>
-        </button>
-        <button class="mode-pill" type="button" role="tab" aria-selected="false" data-mode="pickup">
-          <svg class="ic" aria-hidden="true"><use href="assets/img/icons.svg#bag"></use></svg>
-          <span>استلام من المطعم</span>
+    <form method="dialog" class="co-box co-sheet" id="checkoutForm">
+      <div class="co-head">
+        <h2 class="co-title" id="coTitle">تأكيد الطلب</h2>
+        <button class="co-x" type="button" id="coCloseX" aria-label="إغلاق">
+          <svg class="ic" aria-hidden="true"><use href="assets/img/icons.svg#close"></use></svg>
         </button>
       </div>
 
-      <!-- الاسم والرقم والعنوان: لا حسابات في الموقع، فتُكتب في
-           كل طلب. وبها وحدها يصل الطلب إلى صاحبه. -->
-      <label class="lbl" for="coName">الاسم</label>
-      <input class="field-input" id="coName" type="text" autocomplete="name"
-             placeholder="الاسم الكامل" maxlength="60" required>
+      <div class="co-body">
+        <div class="co-lines" id="coLines"></div>
 
-      <label class="lbl" for="coPhone">رقم الهاتف</label>
-      <input class="field-input" id="coPhone" type="tel" inputmode="numeric"
-             autocomplete="tel" placeholder="0912 345 678" dir="ltr" maxlength="12" required>
+        <div class="divider"><span></span><i></i><span></span></div>
 
-      <div id="deliveryFields">
-        <label class="lbl" for="coAddress">العنوان</label>
-        <input class="field-input" id="coAddress" type="text" maxlength="200"
-               placeholder="الحي والشارع وأقرب نقطة دالّة" required>
-      </div>
-
-      <div id="pickupFields" hidden>
-        <span class="lbl">متى تريد استلام الطلب؟</span>
-        <div class="pickup-opts" id="pickupOpts" role="radiogroup" aria-label="موعد الاستلام">
-          <button class="pickup-opt is-on" type="button" role="radio" aria-checked="true" data-pt="asap">
-            فور جاهزيته
+        <div class="mode-switch mode-switch-sm" id="coModeSwitch" role="tablist" aria-label="طريقة الاستلام">
+          <button class="mode-pill is-on" type="button" role="tab" aria-selected="true" data-mode="delivery">
+            <svg class="ic" aria-hidden="true"><use href="assets/img/icons.svg#scooter"></use></svg>
+            <span>توصيل</span>
           </button>
-          <button class="pickup-opt" type="button" role="radio" aria-checked="false" data-pt="scheduled">
-            وقت محدد
+          <button class="mode-pill" type="button" role="tab" aria-selected="false" data-mode="pickup">
+            <svg class="ic" aria-hidden="true"><use href="assets/img/icons.svg#bag"></use></svg>
+            <span>استلام من المطعم</span>
           </button>
         </div>
 
-        <div id="pickupTimeWrap" hidden>
-          <span class="lbl">اختر الوقت</span>
-          <div class="time-picker" id="pickupTimePicker">
-            <button class="time-trigger" type="button" id="pickupTimeTrigger"
-                    aria-expanded="false" aria-controls="pickupTimeGrid">
-              <span class="time-trigger-ic">
-                <svg class="ic" aria-hidden="true"><use href="assets/img/icons.svg#clock"></use></svg>
-              </span>
-              <span class="time-trigger-text">
-                <b id="pickupTimeVal">—</b>
-                <small>اضغط لتغيير الموعد</small>
-              </span>
-              <svg class="ic time-trigger-chev" aria-hidden="true"><use href="assets/img/icons.svg#chevron"></use></svg>
+        <!-- الاسم والرقم والعنوان: لا حسابات في الموقع، فتُكتب في
+             كل طلب. وبها وحدها يصل الطلب إلى صاحبه. -->
+        <label class="lbl" for="coName">الاسم</label>
+        <input class="field-input" id="coName" type="text" autocomplete="name"
+               placeholder="الاسم الكامل" maxlength="60" required>
+
+        <label class="lbl" for="coPhone">رقم الهاتف</label>
+        <input class="field-input" id="coPhone" type="tel" inputmode="numeric"
+               autocomplete="tel" placeholder="0912 345 678" dir="ltr" maxlength="12" required>
+
+        <div id="deliveryFields">
+          <label class="lbl" for="coAddress">العنوان</label>
+          <input class="field-input" id="coAddress" type="text" maxlength="200"
+                 placeholder="الحي والشارع وأقرب نقطة دالّة" required>
+        </div>
+
+        <div id="pickupFields" hidden>
+          <span class="lbl">متى تريد استلام الطلب؟</span>
+          <div class="pickup-opts" id="pickupOpts" role="radiogroup" aria-label="موعد الاستلام">
+            <button class="pickup-opt is-on" type="button" role="radio" aria-checked="true" data-pt="asap">
+              فور جاهزيته
             </button>
-            <div class="time-panel" id="pickupTimePanel" hidden>
-              <div class="time-grid" id="pickupTimeGrid" role="listbox" aria-label="أوقات الاستلام المتاحة"></div>
-            </div>
+            <button class="pickup-opt" type="button" role="radio" aria-checked="false" data-pt="scheduled">
+              وقت محدد
+            </button>
           </div>
-          <p class="pickup-hint" id="pickupHint">الحد الأقصى للاستلام الساعة ١:٠٠ صباحاً</p>
+
+          <div id="pickupTimeWrap" hidden>
+            <span class="lbl">اختر الوقت</span>
+            <div class="time-picker" id="pickupTimePicker">
+              <button class="time-trigger" type="button" id="pickupTimeTrigger"
+                      aria-expanded="false" aria-controls="pickupTimeGrid">
+                <span class="time-trigger-ic">
+                  <svg class="ic" aria-hidden="true"><use href="assets/img/icons.svg#clock"></use></svg>
+                </span>
+                <span class="time-trigger-text">
+                  <b id="pickupTimeVal">—</b>
+                  <small>اضغط لتغيير الموعد</small>
+                </span>
+                <svg class="ic time-trigger-chev" aria-hidden="true"><use href="assets/img/icons.svg#chevron"></use></svg>
+              </button>
+              <div class="time-panel" id="pickupTimePanel" hidden>
+                <div class="time-grid" id="pickupTimeGrid" role="listbox" aria-label="أوقات الاستلام المتاحة"></div>
+              </div>
+            </div>
+            <p class="pickup-hint" id="pickupHint">الحد الأقصى للاستلام الساعة ١:٠٠ صباحاً</p>
+          </div>
         </div>
-      </div>
 
-      <label class="lbl" for="coNote">ملاحظات <small>(اختياري)</small></label>
-      <input class="field-input" id="coNote" type="text" maxlength="300"
-             placeholder="مثال: بدون بصل، الجرس معطّل">
+        <label class="lbl" for="coNote">ملاحظات <small>(اختياري)</small></label>
+        <input class="field-input" id="coNote" type="text" maxlength="300"
+               placeholder="مثال: بدون بصل، الجرس معطّل">
 
-      <div class="coupon-box">
-        <label class="lbl" for="coCouponIn">كود خصم <small>(اختياري)</small></label>
-        <div class="coupon-row">
-          <input class="field-input coupon-in" id="coCouponIn" type="text" dir="ltr"
-                 placeholder="أدخل الكود" maxlength="32" autocomplete="off">
-          <button class="btn ghost small coupon-btn" type="button" id="coCouponBtn">تطبيق</button>
+        <div class="coupon-box">
+          <label class="lbl" for="coCouponIn">كود خصم <small>(اختياري)</small></label>
+          <div class="coupon-row">
+            <input class="field-input coupon-in" id="coCouponIn" type="text" dir="ltr"
+                   placeholder="أدخل الكود" maxlength="32" autocomplete="off" autocapitalize="characters">
+            <button class="btn ghost small coupon-btn" type="button" id="coCouponBtn">تطبيق</button>
+          </div>
+          <p class="coupon-msg" id="coCouponMsg" hidden></p>
+          <div class="co-pub-coupons" id="coPublicCoupons" hidden></div>
         </div>
-        <p class="coupon-msg" id="coCouponMsg" hidden></p>
+
+        <div class="co-offer" id="coOffer" hidden>
+          <div class="co-offer-txt" id="coOfferTxt"></div>
+          <div class="offer-bar" id="coOfferBar"><i id="coOfferFill"></i></div>
+        </div>
+
+        <div class="co-summary" id="coSummary" hidden></div>
       </div>
 
-      <div class="co-offer" id="coOffer" hidden>
-        <div class="co-offer-txt" id="coOfferTxt"></div>
-        <div class="offer-bar" id="coOfferBar"><i id="coOfferFill"></i></div>
-      </div>
+      <div class="co-foot">
+        <p class="co-min" id="coMinNote">الحد الأدنى لطلب التوصيل ٢٠٠ ل.س</p>
+        <p class="co-total">المجموع: <strong id="coTotal">٠</strong> ل.س</p>
+        <p class="err-msg" id="coErr" role="alert"></p>
 
-      <div class="co-summary" id="coSummary" hidden></div>
-
-      <p class="co-min" id="coMinNote">الحد الأدنى لطلب التوصيل ٢٠٠ ل.س</p>
-      <p class="co-total">المجموع: <strong id="coTotal">٠</strong> ل.س</p>
-      <p class="err-msg" id="coErr" role="alert"></p>
-
-      <div class="co-actions">
-        <button class="btn full" type="button" id="confirmBtn">تأكيد وإرسال</button>
-        <button class="btn ghost full" type="button" id="cancelBtn">رجوع</button>
+        <div class="co-actions">
+          <button class="btn full" type="button" id="confirmBtn">تأكيد وإرسال</button>
+          <button class="btn ghost full" type="button" id="cancelBtn">رجوع</button>
+        </div>
       </div>
     </form>
   </dialog>

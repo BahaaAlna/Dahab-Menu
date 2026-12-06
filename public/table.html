@@ -2,7 +2,8 @@
 <html lang="ar" dir="rtl">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
+  <meta name="theme-color" content="#0f0f0f">
   <title>دهب | طلب من الطاولة</title>
 
   <link rel="icon" href="assets/img/logo.png">
@@ -107,46 +108,56 @@
        بل يُحمَل إلى طاولته. والاسم اختياري يعين النادل حين تطلب
        الطاولة الواحدة أكثر من طلب. -->
   <dialog class="co-dialog" id="checkoutDialog" aria-labelledby="coTitle">
-    <form method="dialog" class="co-box" id="checkoutForm">
-      <h2 class="co-title" id="coTitle">تأكيد الطلب</h2>
+    <form method="dialog" class="co-box co-sheet" id="checkoutForm">
+      <div class="co-head">
+        <h2 class="co-title" id="coTitle">تأكيد الطلب</h2>
+        <button class="co-x" type="button" id="coCloseX" aria-label="إغلاق">
+          <svg class="ic" aria-hidden="true"><use href="assets/img/icons.svg#close"></use></svg>
+        </button>
+      </div>
 
-      <p class="co-table" id="coTable">إلى الطاولة رقم <b id="coTableNum">٠</b></p>
+      <div class="co-body">
+        <p class="co-table" id="coTable">إلى الطاولة رقم <b id="coTableNum">٠</b></p>
 
-      <div class="co-lines" id="coLines"></div>
+        <div class="co-lines" id="coLines"></div>
 
-      <div class="divider"><span></span><i></i><span></span></div>
+        <div class="divider"><span></span><i></i><span></span></div>
 
-      <label class="lbl" for="coName">الاسم <small>(اختياري)</small></label>
-      <input class="field-input" id="coName" type="text" autocomplete="name"
-             placeholder="ليعرف النادل لمن الطلب" maxlength="60">
+        <label class="lbl" for="coName">الاسم <small>(اختياري)</small></label>
+        <input class="field-input" id="coName" type="text" autocomplete="name"
+               placeholder="ليعرف النادل لمن الطلب" maxlength="60">
 
-      <label class="lbl" for="coNote">ملاحظات <small>(اختياري)</small></label>
-      <input class="field-input" id="coNote" type="text" maxlength="300"
-             placeholder="مثال: بدون بصل، الصحن مشترك">
+        <label class="lbl" for="coNote">ملاحظات <small>(اختياري)</small></label>
+        <input class="field-input" id="coNote" type="text" maxlength="300"
+               placeholder="مثال: بدون بصل، الصحن مشترك">
 
-      <div class="coupon-box">
-        <label class="lbl" for="coCouponIn">كود خصم <small>(اختياري)</small></label>
-        <div class="coupon-row">
-          <input class="field-input coupon-in" id="coCouponIn" type="text" dir="ltr"
-                 placeholder="أدخل الكود" maxlength="32" autocomplete="off">
-          <button class="btn ghost small coupon-btn" type="button" id="coCouponBtn">تطبيق</button>
+        <div class="coupon-box">
+          <label class="lbl" for="coCouponIn">كود خصم <small>(اختياري)</small></label>
+          <div class="coupon-row">
+            <input class="field-input coupon-in" id="coCouponIn" type="text" dir="ltr"
+                   placeholder="أدخل الكود" maxlength="32" autocomplete="off" autocapitalize="characters">
+            <button class="btn ghost small coupon-btn" type="button" id="coCouponBtn">تطبيق</button>
+          </div>
+          <p class="coupon-msg" id="coCouponMsg" hidden></p>
+          <div class="co-pub-coupons" id="coPublicCoupons" hidden></div>
         </div>
-        <p class="coupon-msg" id="coCouponMsg" hidden></p>
+
+        <div class="co-offer" id="coOffer" hidden>
+          <div class="co-offer-txt" id="coOfferTxt"></div>
+          <div class="offer-bar" id="coOfferBar"><i id="coOfferFill"></i></div>
+        </div>
+
+        <div class="co-summary" id="coSummary" hidden></div>
       </div>
 
-      <div class="co-offer" id="coOffer" hidden>
-        <div class="co-offer-txt" id="coOfferTxt"></div>
-        <div class="offer-bar" id="coOfferBar"><i id="coOfferFill"></i></div>
-      </div>
+      <div class="co-foot">
+        <p class="co-total">المجموع: <strong id="coTotal">٠</strong> ل.س</p>
+        <p class="err-msg" id="coErr" role="alert"></p>
 
-      <div class="co-summary" id="coSummary" hidden></div>
-
-      <p class="co-total">المجموع: <strong id="coTotal">٠</strong> ل.س</p>
-      <p class="err-msg" id="coErr" role="alert"></p>
-
-      <div class="co-actions">
-        <button class="btn full" type="button" id="confirmBtn">تأكيد وإرسال</button>
-        <button class="btn ghost full" type="button" id="cancelBtn">رجوع</button>
+        <div class="co-actions">
+          <button class="btn full" type="button" id="confirmBtn">تأكيد وإرسال</button>
+          <button class="btn ghost full" type="button" id="cancelBtn">رجوع</button>
+        </div>
       </div>
     </form>
   </dialog>

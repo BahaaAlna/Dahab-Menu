@@ -11,6 +11,7 @@ import { escapeHtml } from "./utils.js";
 import {
   ORDER_TYPES, ORDER_TYPE_LABELS, normalizeCode, isExpired, rewardLabel,
 } from "./promos.js";
+import { mountDatePicker } from "./date-picker.js";
 
 const $ = (id) => document.getElementById(id);
 
@@ -88,6 +89,11 @@ export function mountCoupons(toast) {
   const cpValueLbl = $("cpValueLbl");
   const cpValue = $("cpValue");
   const cpErr = $("cpErr");
+  const cpShowPublic = $("cpShowPublic");
+  const cpExpiresDp = mountDatePicker($("cpExpires"), {
+    placeholder: "بلا تاريخ انتهاء",
+    optional: true,
+  });
 
   function setCpReward(rw) {
     cpReward = rw;
@@ -129,6 +135,8 @@ export function mountCoupons(toast) {
     $("cpMinOrder").value = "";
     $("cpMaxUses").value = "";
     $("cpExpires").value = "";
+    cpExpiresDp.sync();
+    cpShowPublic.checked = true;
     cpErr.textContent = "";
     setCpReward("percent");
     setApplies(cpAppliesPills, ORDER_TYPES);
@@ -165,6 +173,7 @@ export function mountCoupons(toast) {
     const minOrder = Math.max(0, Math.round(Number($("cpMinOrder").value) || 0));
     const maxUses = Math.max(0, Math.round(Number($("cpMaxUses").value) || 0));
     const expiresAt = $("cpExpires").value || "";
+    const showPublic = cpShowPublic.checked;
 
     if (!editingCode && coupons.some((c) => c.id === code)) {
       cpErr.textContent = "هذا الكود موجود مسبقاً. يمكنك تعديله من القائمة أدناه.";
@@ -183,6 +192,7 @@ export function mountCoupons(toast) {
         minOrder,
         maxUses,
         expiresAt,
+        showPublic,
         active: existing ? existing.active !== false : true,
         usedCount: existing ? Number(existing.usedCount) || 0 : 0,
         updatedAt: serverTimestamp(),
@@ -225,6 +235,7 @@ export function mountCoupons(toast) {
       const max = Number(c.maxUses) || 0;
       const meta = [
         "يشمل: " + applies,
+        c.showPublic === true ? "ظاهر للزبائن" : "كود سريّ",
         c.minOrder > 0 ? "الحد الأدنى: " + c.minOrder + " " + CURRENCY : "بلا حد أدنى",
         max > 0
           ? "الاستخدام: " + arabicNum(used) + " من " + arabicNum(max)
@@ -290,6 +301,8 @@ export function mountCoupons(toast) {
       $("cpMinOrder").value = c.minOrder || "";
       $("cpMaxUses").value = c.maxUses || "";
       $("cpExpires").value = c.expiresAt || "";
+      cpExpiresDp.sync();
+      cpShowPublic.checked = c.showPublic === true;
       cpErr.textContent = "";
       $("couponForm").scrollIntoView({ behavior: "smooth", block: "start" });
       return;
@@ -324,6 +337,10 @@ export function mountCoupons(toast) {
   const aoValueLbl = $("aoValueLbl");
   const aoValue = $("aoValue");
   const aoErr = $("aoErr");
+  const aoExpiresDp = mountDatePicker($("aoExpires"), {
+    placeholder: "بلا تاريخ انتهاء",
+    optional: true,
+  });
 
   function setAoReward(rw) {
     aoReward = rw;
@@ -358,6 +375,7 @@ export function mountCoupons(toast) {
     aoValue.value = "";
     $("aoTitle").value = "";
     $("aoExpires").value = "";
+    aoExpiresDp.sync();
     aoErr.textContent = "";
     setAoReward("free_delivery");
   }
@@ -506,6 +524,7 @@ export function mountCoupons(toast) {
       setApplies(aoAppliesPills, o.appliesTo);
       syncAppliesForReward(aoAppliesPills, o.rewardType || "free_delivery");
       $("aoExpires").value = o.expiresAt || "";
+      aoExpiresDp.sync();
       aoErr.textContent = "";
       $("autoOfferForm").scrollIntoView({ behavior: "smooth", block: "start" });
       return;

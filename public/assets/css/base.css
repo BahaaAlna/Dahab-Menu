@@ -174,10 +174,17 @@
    واحدة لجميع النوافذ بدل تكراره في كل ملف على حدة. */
 dialog {
   margin: auto;
+  max-width: calc(100vw - 24px);
+  max-height: calc(100dvh - 24px);
+  overscroll-behavior: contain;
 }
 
 html {
   scroll-behavior: smooth;
+  -webkit-tap-highlight-color: transparent;
+  -webkit-text-size-adjust: 100%;
+  overscroll-behavior-y: none;
+  overflow-x: clip;
 }
 
 body {
@@ -185,8 +192,31 @@ body {
   background: var(--black);
   color: var(--cream);
   min-height: 100vh;
+  min-height: 100dvh;
   position: relative;
-  overflow-x: hidden;
+  overflow-x: clip;
+}
+
+/* منع تكبير سفاري التلقائي عند التركيز في الحقول على iPhone */
+input,
+textarea,
+select {
+  font-size: 16px;
+}
+
+/* استجابة فورية للمس بلا تأخير 300ms وبلا تحديد نص الأزرار بالضغط الطويل */
+button,
+a,
+[role="button"],
+label {
+  touch-action: manipulation;
+}
+
+button,
+[role="button"] {
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
 }
 
 /* توهّج ذهبي خافت — خلف جميع الصفحات */
@@ -371,6 +401,9 @@ body::after {
    ============================================================ */
 
 .btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   background: linear-gradient(135deg, var(--gold), var(--gold-deep));
   color: var(--black);
   border: 1px solid transparent;
@@ -379,17 +412,20 @@ body::after {
   font-family: inherit;
   font-size: 1rem;
   font-weight: 700;
+  text-decoration: none;
   cursor: pointer;
   transition: transform 0.15s, box-shadow 0.15s, background 0.15s;
 }
 
-.btn:hover {
-  transform: translateY(-1px);
-  box-shadow: 0 6px 20px rgba(212, 168, 73, 0.30);
+@media (hover: hover) and (pointer: fine) {
+  .btn:hover {
+    transform: translateY(-1px);
+    box-shadow: 0 6px 20px rgba(212, 168, 73, 0.30);
+  }
 }
 
 .btn:active {
-  transform: translateY(0);
+  transform: scale(0.98);
 }
 
 .btn:focus-visible {
@@ -463,7 +499,7 @@ body::after {
   border-radius: var(--r-sm);
   color: var(--cream);
   font-family: inherit;
-  font-size: 0.95rem;
+  font-size: 1rem;
   transition: border-color 0.15s, box-shadow 0.15s;
 }
 

@@ -18,7 +18,9 @@
      • (للتلقائي): title
    ============================================================ */
 
-import { db, collection, doc, getDoc, updateDoc, onSnapshot, increment } from "./firebase.js";
+import {
+  db, collection, doc, getDoc, updateDoc, onSnapshot, query, where, increment,
+} from "./firebase.js";
 import { PROMOS, CURRENCY } from "./config.js";
 
 export const ORDER_TYPES = ["delivery", "pickup", "table"];
@@ -144,6 +146,31 @@ export function recordCouponUse(code) {
   updateDoc(doc(db, PROMOS.coupons, code), { usedCount: increment(1) }).catch((err) => {
     console.error("coupon increment error:", err);
   });
+}
+
+/** الاستماع للكوبونات الظاهرة للزبائن (showPublic == true) */
+export function subscribePublicCoupons(cb) {
+  return onSnapshot(
+    query(
+      collection(db, PROMOS.coupons),
+      where("showPublic", "==", true)
+    ),
+    (snap) => {
+      const list = snap.docs
+        .map((d) => ({ id: d.id, code: d.id, ...d.data() }))
+        .filter((c) => {
+          if (c.active !== true || isExpired(c)) return false;
+          const max = Number(c.maxUses) || 0;
+          const used = Number(c.usedCount) || 0;
+          return !(max > 0 && used >= max);
+        });
+      cb(list);
+    },
+    (err) => {
+      console.error("public coupons error:", err);
+      cb([]);
+    }
+  );
 }
 
 /** الاستماع للعروض التلقائية الفعّالة */

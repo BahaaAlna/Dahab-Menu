@@ -28,8 +28,8 @@ import { readFeatures } from "./features.js";
 import { readHours, subscribeHours, getClosedState } from "./hours.js";
 import { LINK_SUFFIX } from "./dev-mode.js";
 import {
-  subscribeAutoOffers, lookupCoupon, validateCoupon, computePricing,
-  rewardLabel, recordCouponUse, normalizeCode,
+  subscribeAutoOffers, subscribePublicCoupons, lookupCoupon, validateCoupon, computePricing,
+  rewardLabel, recordCouponUse, normalizeCode, appliesToType,
 } from "./promos.js";
 
 const $ = (id) => document.getElementById(id);
@@ -110,8 +110,9 @@ export async function mountOrderPage({
   /** كل الأصناف المعروضة: معرّف → بيانات الصنف */
   const itemsById = new Map();
 
-  /** العروض التلقائية والكوبون المطبَّق حالياً */
+  /** العروض التلقائية والكوبونات الظاهرة والكوبون المطبَّق حالياً */
   let autoOffers = [];
+  let publicCoupons = [];
   let appliedCoupon = null;
 
   const currentType = () => (getOrderType ? getOrderType() : feature);
@@ -198,6 +199,33 @@ export async function mountOrderPage({
     $("offerDockGo").addEventListener("click", openCheckout);
   }
 
+  function eligiblePublicCoupons() {
+    const orderType = currentType();
+    return publicCoupons.filter((c) => appliesToType(c, orderType));
+  }
+
+  function renderPublicCoupons() {
+    const wrap = $("coPublicCoupons");
+    if (!wrap) return;
+    const list = eligiblePublicCoupons();
+    if (!list.length) {
+      wrap.hidden = true;
+      wrap.innerHTML = "";
+      return;
+    }
+
+    wrap.innerHTML = list.map((c) => {
+      const used = appliedCoupon && appliedCoupon.code === c.code;
+      const min = Number(c.minOrder) || 0;
+      return '<button class="pub-chip' + (used ? " is-used" : "") + '" type="button" data-pub-code="' +
+        escapeHtml(c.code) + '">' +
+        '<b dir="ltr">' + escapeHtml(c.code) + "</b>" +
+        "<span>" + escapeHtml(rewardLabel(c)) + (min > 0 ? " · فوق " + min + " " + CURRENCY : "") + "</span>" +
+      "</button>";
+    }).join("");
+    wrap.hidden = false;
+  }
+
   function buildOfferProgressState(p) {
     const { applied, next, remaining } = p.auto;
     if (applied.length) {
@@ -224,6 +252,21 @@ export async function mountOrderPage({
         pct,
         icon: offerIconId(next),
         html,
+      };
+    }
+    // إن لم يوجد عرض تلقائي لكن وُجد كوبون ظاهر للزبائن: نعرضه بشريط أنيق
+    const pub = eligiblePublicCoupons();
+    if (pub.length) {
+      const first = pub[0];
+      const isApplied = appliedCoupon && appliedCoupon.code === first.code;
+      return {
+        show: true,
+        unlocked: !!isApplied,
+        pct: isApplied ? 100 : 0,
+        icon: "tag",
+        html: isApplied
+          ? "تم تطبيق الكوبون <b dir=\"ltr\">" + escapeHtml(first.code) + "</b> — " + escapeHtml(rewardLabel(first))
+          : "كوبون خصم متاح: <b dir=\"ltr\">" + escapeHtml(first.code) + "</b> (" + escapeHtml(rewardLabel(first)) + ")",
       };
     }
     return { show: false };
@@ -349,6 +392,7 @@ export async function mountOrderPage({
   function refreshPromos() {
     renderOfferBanner();
     maybeShowOfferModal();
+    renderPublicCoupons();
     if (checkoutDialog.open) renderPricingSummary();
   }
 
@@ -357,6 +401,45 @@ export async function mountOrderPage({
     refreshPromos();
   });
 
+  subscribePublicCoupons((list) => {
+    publicCoupons = list;
+    refreshPromos();
+  });
+
+  if ($("coPublicCoupons")) {
+    $("coPublicCoupons").addEventListener("click", (e) => {
+      const chip = e.target.closest("[data-pub-code]");
+      if (!chip) return;
+      const code = chip.dataset.pubCode;
+      if (appliedCoupon && appliedCoupon.code === code) {
+        appliedCoupon = null;
+        $("coCouponIn").value = "";
+        syncCouponButton();
+        setCouponMsg("", false);
+        renderPublicCoupons();
+        renderPricingSummary();
+        renderOfferBanner();
+        return;
+      }
+      const found = publicCoupons.find((c) => c.code === code);
+      if (!found) return;
+      const check = validateCoupon(found, {
+        orderType: currentType(),
+        subtotal: cartTotal(),
+      });
+      if (!check.ok) {
+        setCouponMsg(check.error, false);
+        return;
+      }
+      appliedCoupon = found;
+      syncCouponButton();
+      setCouponMsg("تم تطبيق الكوبون " + found.code + " — " + rewardLabel(found), true);
+      renderPublicCoupons();
+      renderPricingSummary();
+      renderOfferBanner();
+    });
+  }
+
   if ($("coCouponBtn")) {
     const applyOrClear = async () => {
       if (appliedCoupon) {
@@ -364,7 +447,9 @@ export async function mountOrderPage({
         $("coCouponIn").value = "";
         syncCouponButton();
         setCouponMsg("", false);
+        renderPublicCoupons();
         renderPricingSummary();
+        renderOfferBanner();
         return;
       }
 
@@ -390,7 +475,9 @@ export async function mountOrderPage({
         appliedCoupon = found;
         syncCouponButton();
         setCouponMsg("تم تطبيق الكوبون " + found.code + " — " + rewardLabel(found), true);
+        renderPublicCoupons();
         renderPricingSummary();
+        renderOfferBanner();
       } catch (err) {
         console.error("coupon lookup error:", err);
         setCouponMsg("تعذّر التحقق من الكوبون حالياً.", false);
@@ -730,6 +817,7 @@ export async function mountOrderPage({
   }
 
   $("cancelBtn").addEventListener("click", () => checkoutDialog.close());
+  if ($("coCloseX")) $("coCloseX").addEventListener("click", () => checkoutDialog.close());
 
   checkoutDialog.addEventListener("click", (e) => {
     if (e.target === checkoutDialog) checkoutDialog.close();

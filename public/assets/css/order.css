@@ -91,7 +91,7 @@
    ============================================================ */
 
 .order {
-  padding: 70px 16px 110px;
+  padding: 70px 16px calc(150px + env(safe-area-inset-bottom, 0px));
   max-width: 680px;
   margin: 0 auto;
 }
@@ -854,13 +854,15 @@
   border: none;
   background: transparent;
   padding: 0;
-  max-width: 380px;
-  width: calc(100% - 40px);
+  max-width: 400px;
+  width: calc(100vw - 24px);
+  max-height: calc(100dvh - 24px);
+  overflow: visible;
 }
 
 .co-dialog::backdrop {
   background: rgba(0, 0, 0, 0.78);
-  backdrop-filter: blur(3px);
+  backdrop-filter: blur(4px);
 }
 
 .co-box {
@@ -870,6 +872,152 @@
   box-shadow: var(--glow);
   padding: 20px 18px;
   color: var(--cream);
+  max-height: calc(100dvh - 24px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+/* نافذة التأكيد المقسّمة: رأس ثابت + جسم وحده قابل للتمرير + ذيل ثابت
+   حتى لا تنقطع الزوايا أبداً ولا تضيع أزرار التأكيد على الهاتف */
+.co-sheet {
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  max-height: calc(100dvh - 24px);
+}
+
+.co-head {
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  position: relative;
+  padding: 16px 18px 14px;
+  border-bottom: 1px solid var(--line-faint);
+  background: var(--char);
+}
+
+.co-head .co-title {
+  margin-bottom: 0;
+}
+
+.co-x {
+  position: absolute;
+  left: 12px;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 34px;
+  height: 34px;
+  display: grid;
+  place-items: center;
+  border: 1px solid var(--line-soft);
+  border-radius: 50%;
+  background: var(--surface-sunken);
+  color: rgba(245, 240, 230, 0.72);
+  cursor: pointer;
+  transition: border-color 0.15s, color 0.15s, background 0.15s;
+}
+
+.co-x .ic {
+  width: 16px;
+  height: 16px;
+}
+
+.co-x:active {
+  transform: translateY(-50%) scale(0.93);
+  border-color: var(--gold);
+  color: var(--gold-light);
+}
+
+.co-body {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+  padding: 16px 18px 18px;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(212, 175, 55, 0.4) transparent;
+}
+
+.co-body::-webkit-scrollbar {
+  width: 5px;
+}
+
+.co-body::-webkit-scrollbar-thumb {
+  background: rgba(212, 175, 55, 0.4);
+  border-radius: 99px;
+}
+
+.co-foot {
+  flex: none;
+  padding: 12px 18px calc(16px + env(safe-area-inset-bottom, 0px));
+  border-top: 1px solid var(--line-faint);
+  background: var(--char);
+}
+
+.co-foot .co-min {
+  margin-top: 0;
+  margin-bottom: 6px;
+}
+
+.co-foot .co-total {
+  margin: 0 0 8px;
+}
+
+.co-foot .co-actions {
+  margin-top: 10px;
+  display: flex;
+  flex-direction: row;
+  gap: 8px;
+}
+
+.co-foot .co-actions #confirmBtn {
+  flex: 2;
+}
+
+.co-foot .co-actions #cancelBtn {
+  flex: 1;
+}
+
+.co-pub-coupons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+  margin-top: 10px;
+}
+
+.pub-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 11px;
+  border: 1px dashed var(--gold-deep);
+  border-radius: var(--r-pill);
+  background: var(--wash-gold);
+  color: var(--gold-light);
+  font-family: inherit;
+  font-size: 0.78rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.15s, border-color 0.15s, transform 0.1s;
+}
+
+.pub-chip:active {
+  transform: scale(0.96);
+}
+
+.pub-chip b {
+  letter-spacing: 0.6px;
+  color: var(--cream);
+}
+
+.pub-chip.is-used {
+  border-style: solid;
+  border-color: rgba(110, 231, 183, 0.55);
+  background: rgba(16, 185, 129, 0.15);
+  color: #a7f3d0;
 }
 
 .co-min {
@@ -916,9 +1064,7 @@
   display: flex;
   flex-direction: column;
   gap: 10px;
-  max-height: 34vh;
-  overflow-y: auto;
-  margin-bottom: 18px;
+  margin-bottom: 14px;
 }
 
 /* السطر قابل للتعديل: اسم، ثم أزرار الكمية والمجموع والحذف.
